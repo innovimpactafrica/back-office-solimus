@@ -35,18 +35,18 @@ public interface ChargePaymentProofRepository extends JpaRepository<ChargePaymen
             "AND (:status IS NULL OR p.status = :status) " +
             "AND (:residenceId IS NULL OR p.residence.id = :residenceId) " +
             "AND (:chargeType IS NULL OR p.chargeType = :chargeType) " +
-            "AND (:search IS NULL OR LOWER(o.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(o.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(o.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(o.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "ORDER BY p.submittedAt DESC",
             countQuery = "SELECT COUNT(p) FROM ChargePaymentProof p JOIN p.coOwner o " +
             "WHERE p.residence.syndic.id = :syndicId " +
             "AND (:status IS NULL OR p.status = :status) " +
             "AND (:residenceId IS NULL OR p.residence.id = :residenceId) " +
             "AND (:chargeType IS NULL OR p.chargeType = :chargeType) " +
-            "AND (:search IS NULL OR LOWER(o.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(o.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(o.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(o.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<ChargePaymentProof> searchForSyndic(@Param("syndicId") Long syndicId,
                                              @Param("status") ProofStatus status,
                                              @Param("residenceId") Long residenceId,

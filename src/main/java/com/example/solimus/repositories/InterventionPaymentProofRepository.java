@@ -28,14 +28,14 @@ public interface InterventionPaymentProofRepository extends JpaRepository<Interv
     @Query(value = "SELECT p FROM InterventionPaymentProof p JOIN p.interventionRequest i " +
             "WHERE p.provider.id = :providerId " +
             "AND (:status IS NULL OR p.status = :status) " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "ORDER BY p.submittedAt DESC",
             countQuery = "SELECT COUNT(p) FROM InterventionPaymentProof p JOIN p.interventionRequest i " +
             "WHERE p.provider.id = :providerId " +
             "AND (:status IS NULL OR p.status = :status) " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(p.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<InterventionPaymentProof> searchForProvider(@Param("providerId") Long providerId,
                                                      @Param("status") ProofStatus status,
                                                      @Param("search") String search,

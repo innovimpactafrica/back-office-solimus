@@ -32,18 +32,18 @@ public interface SyndicCoOwnerRelationRepository extends JpaRepository<SyndicOwn
     // Rechercher les copropriétaires liés à un syndic avec filtre de recherche
     @Query("SELECT r.coOwner FROM SyndicOwnerRelation r " +
            "WHERE r.syndic.id = :syndicId " +
-           "AND (:search IS NULL OR LOWER(r.coOwner.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(r.coOwner.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(r.coOwner.email) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "AND (:search IS NULL OR LOWER(r.coOwner.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(r.coOwner.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(r.coOwner.email) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     List<User> findCoOwnersBySyndicIdWithSearch(@Param("syndicId") Long syndicId, @Param("search") String search);
 
     // Rechercher les copropriétaires liés à un syndic avec filtre de recherche ET ayant au moins un bien (pour l'affectation de lots)
     @Query("SELECT r.coOwner FROM SyndicOwnerRelation r " +
            "WHERE r.syndic.id = :syndicId " +
            "AND EXISTS (SELECT 1 FROM Property p WHERE p.owner = r.coOwner) " +
-           "AND (:search IS NULL OR LOWER(r.coOwner.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(r.coOwner.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(r.coOwner.email) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "AND (:search IS NULL OR LOWER(r.coOwner.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(r.coOwner.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(r.coOwner.email) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     List<User> findCoOwnersWithPropertiesBySyndicIdWithSearch(@Param("syndicId") Long syndicId, @Param("search") String search);
 
     // Page des copropriétaires ayant au moins un bien chez ce syndic, filtrés résidence/recherche
@@ -54,18 +54,18 @@ public interface SyndicCoOwnerRelationRepository extends JpaRepository<SyndicOwn
            "WHERE r.syndic.id = :syndicId " +
            "AND EXISTS (SELECT 1 FROM Property p WHERE p.owner = co AND p.residence.syndic.id = :syndicId " +
            "  AND (:residenceId IS NULL OR p.residence.id = :residenceId)) " +
-           "AND (:search IS NULL OR :search = '' " +
-           "  OR LOWER(co.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "  OR LOWER(co.lastName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR CAST(:search AS String) = '' " +
+           "  OR LOWER(co.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "  OR LOWER(co.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "ORDER BY co.createdAt DESC",
            countQuery = "SELECT COUNT(r) FROM SyndicOwnerRelation r " +
            "JOIN r.coOwner co " +
            "WHERE r.syndic.id = :syndicId " +
            "AND EXISTS (SELECT 1 FROM Property p WHERE p.owner = co AND p.residence.syndic.id = :syndicId " +
            "  AND (:residenceId IS NULL OR p.residence.id = :residenceId)) " +
-           "AND (:search IS NULL OR :search = '' " +
-           "  OR LOWER(co.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "  OR LOWER(co.lastName) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "AND (:search IS NULL OR CAST(:search AS String) = '' " +
+           "  OR LOWER(co.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "  OR LOWER(co.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<SyndicOwnerRelation> findCoOwnersWithPropertiesBySyndicId(
             @Param("syndicId") Long syndicId,
             @Param("search") String search,

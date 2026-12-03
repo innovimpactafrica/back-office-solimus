@@ -446,8 +446,10 @@ public class AuthServiceImpl implements AuthService {
             resetToken = activationCodeService.generateAndStoreResetCodeMobile(user);
             emailService.sendPasswordResetCode(user.getEmail(), resetToken, user.getFirstName());
         } else {
-            resetToken = activationCodeService.generateAndStoreResetToken(user);
-            emailService.sendPasswordResetLink(user.getEmail(), resetToken, user.getFirstName());
+            // Web (syndic, admin) : le code OTP (étapes 2 et 3 de l'API) ET le lien, dans le même email
+            String[] codeAndToken = activationCodeService.generateAndStoreResetCodeAndLinkToken(user);
+            resetToken = codeAndToken[0];
+            emailService.sendPasswordResetCodeAndLink(user.getEmail(), codeAndToken[0], codeAndToken[1], user.getFirstName());
         }
 
         log.info("Processus de réinitialisation initié pour : {}", user.getEmail());

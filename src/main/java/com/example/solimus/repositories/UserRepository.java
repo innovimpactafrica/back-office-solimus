@@ -73,9 +73,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Listing général des utilisateurs avec filtres (utilisé par l'Admin).
      */
     @Query("SELECT u FROM User u " +
-           "WHERE (:search IS NULL OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "WHERE (:search IS NULL OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "AND (:role IS NULL OR u.role.name = :role) " +
            "AND (:status IS NULL OR u.status = :status) " +
            "AND u.role.name NOT IN ('ROLE_PRESTATAIRE', 'ROLE_COPROPRIETAIRE')")
@@ -92,10 +92,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT u FROM User u " +
            "WHERE u.role.name = 'ROLE_COPROPRIETAIRE' " +
-           "AND (LOWER(u.firstName) LIKE LOWER(CONCAT('%', :q, '%')) " +
-           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :q, '%')) " +
-           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', :q, '%')) " +
-           "OR u.phone LIKE CONCAT('%', :q, '%'))")
+           "AND (LOWER(u.firstName) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')) " +
+           "OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')) " +
+           "OR LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:q AS String), '%')) " +
+           "OR u.phone LIKE CONCAT('%', CAST(:q AS String), '%'))")
     Page<User> searchCoOwners(@Param("q") String q, Pageable pageable);
 
     // ============================================================

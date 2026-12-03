@@ -74,7 +74,7 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
     // Trouver les AG d'un syndic avec filtres (search + status), paginé
     @Query("SELECT m FROM Meeting m WHERE m.syndic.id = :syndicId " +
-           "AND (:search IS NULL OR LOWER(m.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(m.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "AND (:status IS NULL OR m.status = :status) " +
            "ORDER BY m.createdAt DESC")
     Page<Meeting> findBySyndicIdWithFilters(
@@ -92,7 +92,7 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
     @Query("SELECT m FROM Meeting m " +
            "WHERE m.residence.syndic.id = :syndicId " +
            "AND (:status IS NULL OR m.status = :status) " +
-           "AND (:search IS NULL OR LOWER(m.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(m.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "ORDER BY m.createdAt DESC")
     Page<Meeting> searchMeetings(@Param("syndicId") Long syndicId,
                                   @Param("status") MeetingStatus status,

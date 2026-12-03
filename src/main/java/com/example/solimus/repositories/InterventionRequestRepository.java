@@ -122,8 +122,8 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
     @Query("SELECT i FROM InterventionRequest i " +
             "WHERE :provider MEMBER OF i.notifiedProviders " +
             "AND i.selectedProvider IS NULL " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<InterventionRequest> findAllNotifiedRequests(
             @Param("provider") User provider,
             @Param("search") String search,
@@ -134,8 +134,8 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
             "WHERE :provider MEMBER OF i.notifiedProviders " +
             "AND i.selectedProvider IS NOT NULL " +
             "AND i.selectedProvider != :provider " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<InterventionRequest> findRejectedRequests(
             @Param("provider") User provider,
             @Param("search") String search,
@@ -146,8 +146,8 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
             "WHERE :provider MEMBER OF i.notifiedProviders " +
             "AND i.selectedProvider IS NULL " +
             "AND EXISTS (SELECT 1 FROM Quote q WHERE q.interventionRequest = i AND q.provider = :provider) " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<InterventionRequest> findQuoteSentRequests(
             @Param("provider") User provider,
             @Param("search") String search,
@@ -158,8 +158,8 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
             "WHERE :provider MEMBER OF i.notifiedProviders " +
             "AND i.selectedProvider IS NULL " +
             "AND NOT EXISTS (SELECT 1 FROM Quote q WHERE q.interventionRequest = i AND q.provider = :provider) " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "OR LOWER(i.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<InterventionRequest> findPendingQuoteRequests(
             @Param("provider") User provider,
             @Param("search") String search,
@@ -193,7 +193,7 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
     // ============================================================
     // Variante avec filtre supplémentaire par résidence (residenceId optionnel)
     @Query("SELECT ir FROM InterventionRequest ir WHERE ir.owner = :owner " +
-            "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "AND (:status IS NULL OR ir.status = :status) " +
             "AND (:residenceId IS NULL OR ir.residence.id = :residenceId) " +
             "ORDER BY ir.createdAt DESC")
@@ -222,7 +222,7 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
     // Recherche paginée des demandes de travaux d'un locataire, avec filtres optionnels
     // (search sur le titre, statut) — pas de filtre résidence, un locataire n'a qu'un seul bien
     @Query("SELECT ir FROM InterventionRequest ir WHERE ir.tenant = :tenant " +
-            "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "AND (:status IS NULL OR ir.status = :status) " +
             "ORDER BY ir.createdAt DESC")
     Page<InterventionRequest> findByTenantWithFilters(
@@ -269,7 +269,7 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
 
     // Rechercher et filtrer les interventions assignées à un prestataire avec pagination
     @Query("SELECT ir FROM InterventionRequest ir WHERE ir.selectedProvider = :provider " +
-           "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(ir.residence.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) OR LOWER(ir.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "AND (:status IS NULL OR ir.status = :status) " +
            "ORDER BY ir.createdAt DESC")
     org.springframework.data.domain.Page<InterventionRequest> findBySelectedProviderWithFilters(
@@ -345,8 +345,8 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
            "JOIN ir.notifiedProviders p " +
            "WHERE p.id = :providerId " +
            "AND (:status IS NULL OR ir.status = :status) " +
-           "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR LOWER(ir.residence.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(ir.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR LOWER(ir.residence.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "ORDER BY ir.createdAt DESC")
     Page<InterventionRequest> findFilteredRequests(
         @Param("providerId") Long providerId,
@@ -437,7 +437,7 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
 
     // Recherche paginée des interventions d'un syndic, avec filtres optionnels (recherche titre, statut, résidence)
     @Query("SELECT i FROM InterventionRequest i WHERE i.residence.syndic.id = :syndicId " +
-            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(i.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "AND (:status IS NULL OR i.status = :status) " +
             "AND (:residenceId IS NULL OR i.residence.id = :residenceId)")
     Page<InterventionRequest> searchForSyndicTravaux(

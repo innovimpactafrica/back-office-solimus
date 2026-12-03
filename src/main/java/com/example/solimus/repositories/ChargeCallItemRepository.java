@@ -223,9 +223,9 @@ public interface ChargeCallItemRepository extends JpaRepository<ChargeCallItem, 
            "AND i.status = 'PAID' " +
            "AND (:residenceId IS NULL OR i.chargeCall.budget.residence.id = :residenceId) " +
            "AND (:year IS NULL OR i.chargeCall.year = :year) " +
-           "AND (:search IS NULL OR :search = '' " +
-           "     OR LOWER(i.coOwner.firstName) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "     OR LOWER(i.coOwner.lastName) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "AND (:search IS NULL OR CAST(:search AS String) = '' " +
+           "     OR LOWER(i.coOwner.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "     OR LOWER(i.coOwner.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<ChargeCallItem> findPaidBySyndicIdWithFilters(@Param("syndicId") Long syndicId,
                                                         @Param("residenceId") Long residenceId,
                                                         @Param("year") Integer year,

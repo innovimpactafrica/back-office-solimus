@@ -97,6 +97,20 @@ public class ActivationCodeServiceImpl implements ActivationCodeService {
 
     @Override
     @Transactional
+    public String[] generateAndStoreResetCodeAndLinkToken(User user) {
+        activationCodeRepository.deleteByUserAndType(user, CodeType.PASSWORD_RESET);
+        activationCodeRepository.flush();
+        String code = generateActivationCodeMobile();
+        String token = UUID.randomUUID().toString();
+        // Deux entrées PASSWORD_RESET : la première consommée (code validé ou lien utilisé) invalide l'autre
+        saveCode(user, code, CodeType.PASSWORD_RESET, EXPIRATION_MINUTES);
+        saveCode(user, token, CodeType.PASSWORD_RESET, EXPIRATION_MINUTES);
+        log.info("Code OTP et lien de réinitialisation générés pour : {}", user.getEmail());
+        return new String[]{code, token};
+    }
+
+    @Override
+    @Transactional
     public String generateAndStoreResetCodeMobile(User user) {
         // Pour le reset mobile, on utilise un code à 4 chiffres
         activationCodeRepository.deleteByUserAndType(user, CodeType.PASSWORD_RESET);

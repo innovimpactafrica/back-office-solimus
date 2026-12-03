@@ -39,6 +39,12 @@ public interface ActivationCodeService {
     String generateAndStoreResetToken(User user);
 
     /**
+     * Profils web (syndic, admin) : code OTP ET jeton de lien, valables en même temps (15 min).
+     * [0] = code OTP pour /api/auth/verify-reset-code, [1] = jeton UUID du lien (/reset-password direct).
+     */
+    String[] generateAndStoreResetCodeAndLinkToken(User user);
+
+    /**
      * Génère un code de réinitialisation mobile à 4 chiffres (OTP).
      * @param user L'utilisateur concerné.
      * @return Le code généré et stocké.

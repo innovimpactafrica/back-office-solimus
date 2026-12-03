@@ -179,6 +179,60 @@ public class EmailServiceImpl implements EmailService {
     // RÉINITIALISATION — LIEN WEB (admin, syndic, copropriétaire, locataire)
     // =========================================================================
     @Override
+    public void sendPasswordResetCodeAndLink(String email, String code, String token, String firstName) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(mailFrom);
+            helper.setTo(email);
+            helper.setSubject("Code de réinitialisation de mot de passe - " + appName);
+
+            String resetLink = resetPasswordUrl + token;
+            String safeName = HtmlUtils.htmlEscape(firstName != null ? firstName : "");
+            String safeApp = HtmlUtils.htmlEscape(appName);
+            String safeCode = HtmlUtils.htmlEscape(code);
+            String safeLink = HtmlUtils.htmlEscape(resetLink);
+
+            String textBody = String.format(
+                    "Bonjour %s,%n%n" +
+                            "Vous avez demandé la réinitialisation de votre mot de passe pour %s.%n%n" +
+                            "Votre code de réinitialisation : %s%n%n" +
+                            "Vous pouvez aussi ouvrir ce lien :%n%s%n%n" +
+                            "Le code et le lien expirent dans 15 minutes.%n%n" +
+                            "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.%n%n" +
+                            "L'équipe %s",
+                    safeName, appName, code, resetLink, appName);
+
+            String htmlBody = String.format(
+                    "<html><body style=\"font-family:sans-serif;font-size:15px;line-height:1.6;color:#333;\">" +
+                            "<p>Bonjour <strong>%s</strong>,</p>" +
+                            "<p>Vous avez demandé la réinitialisation de votre mot de passe pour <strong>%s</strong>.</p>" +
+                            "<p>Votre code de réinitialisation :</p>" +
+                            "<p style=\"font-size:30px;font-weight:700;letter-spacing:8px;margin:18px 0;color:#1a56db;\">%s</p>" +
+                            "<p>Ou cliquez sur le bouton ci-dessous :</p>" +
+                            "<p style=\"margin:22px 0;\">" +
+                            "  <a href=\"%s\" style=\"display:inline-block;padding:13px 28px;background-color:#1a56db;" +
+                            "     color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;\">" +
+                            "    Réinitialiser mon mot de passe" +
+                            "  </a>" +
+                            "</p>" +
+                            "<p style=\"font-size:13px;color:#666;\">Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :</p>" +
+                            "<p style=\"word-break:break-all;font-size:12px;color:#444;\">%s</p>" +
+                            "<p style=\"margin-top:20px;\">Le code et le lien sont valables <strong>15 minutes</strong>.</p>" +
+                            "<p>Si vous n'êtes pas concerné(e) par ce message, ignorez cet email.</p>" +
+                            "<p>Cordialement,<br>L'équipe <strong>%s</strong></p>" +
+                            "</body></html>",
+                    safeName, safeApp, safeCode, safeLink, safeLink, safeApp);
+
+            helper.setText(textBody, htmlBody);
+            mailSender.send(message);
+            log.info("Code et lien de réinitialisation envoyés à : {}", email);
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi du code de réinitialisation à {} : {}", email, e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void sendPasswordResetLink(String email, String token, String firstName) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

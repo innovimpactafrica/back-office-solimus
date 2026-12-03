@@ -41,7 +41,7 @@ public interface ResidenceRepository extends JpaRepository<Residence, Long> {
      * Triée par date de création décroissante : la dernière résidence créée s'affiche en premier
      */
     @Query("SELECT r FROM Residence r WHERE r.syndic.id = :syndicId " +
-           "AND (:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "AND (:city IS NULL OR r.city = :city) " +
            "AND (:status IS NULL OR r.healthStatus = :status) " +
            "ORDER BY r.createdAt DESC")

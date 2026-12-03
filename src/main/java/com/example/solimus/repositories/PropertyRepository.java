@@ -105,9 +105,9 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
     // status : filtre calculé à la volée sur la présence propriétaire/locataire (VACANT/RENTED/TO_RENT),
     // pas le displayStatus (MAINTENANCE/UNPAID/LATE...) utilisé ailleurs dans l'app
     @Query("SELECT p FROM Property p LEFT JOIN p.owner o WHERE p.residence.id = :residenceId " +
-           "AND (:search IS NULL OR LOWER(p.reference) LIKE LOWER(CONCAT('%', :search, '%')) " +
-           "OR (o IS NOT NULL AND LOWER(o.firstName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-           "OR (o IS NOT NULL AND LOWER(o.lastName) LIKE LOWER(CONCAT('%', :search, '%')))) " +
+           "AND (:search IS NULL OR LOWER(p.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+           "OR (o IS NOT NULL AND LOWER(o.firstName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
+           "OR (o IS NOT NULL AND LOWER(o.lastName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))) " +
            "AND (:floor IS NULL OR p.floor = :floor) " +
            "AND (:statusName IS NULL " +
            "     OR (:statusName = 'VACANT' AND p.owner IS NULL AND p.tenant IS NULL) " +

@@ -149,7 +149,7 @@ public interface ChargeAllocationRepository extends JpaRepository<ChargeAllocati
      */
     @Query("SELECT a FROM ChargeAllocation a WHERE a.owner.id = :ownerId " +
            "AND (:status IS NULL OR a.status = :status) " +
-           "AND (:search IS NULL OR LOWER(a.charge.title) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:search IS NULL OR LOWER(a.charge.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
            "ORDER BY a.charge.dueDate ASC")
     Page<ChargeAllocation> findByOwnerIdWithFilters(
         @Param("ownerId") Long ownerId,

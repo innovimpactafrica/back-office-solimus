@@ -34,8 +34,8 @@ public interface MeetingDocumentRepository extends JpaRepository<MeetingDocument
 
     @Query("SELECT d FROM MeetingDocument d " +
             "WHERE d.meeting.residence.syndic.id = :syndicId " +
-            "AND (:search IS NULL OR LOWER(d.title) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "     OR LOWER(d.fileName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:search IS NULL OR LOWER(d.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) " +
+            "     OR LOWER(d.fileName) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%'))) " +
             "AND (:documentType IS NULL OR d.documentType = :documentType) " +
             "AND (:residenceId IS NULL OR d.meeting.residence.id = :residenceId) " +
             "ORDER BY d.createdAt DESC")

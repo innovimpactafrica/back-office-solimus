@@ -46,7 +46,7 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
     // Requête pour filtrer et rechercher les devis du prestataire
     @Query("SELECT q FROM Quote q WHERE q.provider.id = :providerId " +
            "AND (:status IS NULL OR q.status = :status) " +
-           "AND (:search IS NULL OR LOWER(q.reference) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(q.interventionRequest.title) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "AND (:search IS NULL OR LOWER(q.reference) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')) OR LOWER(q.interventionRequest.title) LIKE LOWER(CONCAT('%', CAST(:search AS String), '%')))")
     Page<Quote> findMyQuotes(@Param("providerId") Long providerId, 
                              @Param("status") QuoteStatus status,
                              @Param("search") String search, 

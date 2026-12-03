@@ -207,6 +207,22 @@ public class GlobalExceptionHandler {
 
     // Paramètre de requête obligatoire absent (ex: ?subscriberType=) → 400 au lieu de 500
     // Contraintes sur les paramètres de méthode (@NotBlank sur un @RequestParam, etc.) — sans ce handler,
+    // URL inexistante : 404 (et non 500)
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleNoResource(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        ErrorResponseDTO error = new ErrorResponseDTO("Ressource introuvable : /" + ex.getResourcePath(), null,
+                LocalDateTime.now(), HttpStatus.NOT_FOUND.value());
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    // Méthode HTTP non prise en charge par cette URL : 405 (et non 500)
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleMethodNotSupported(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
+        ErrorResponseDTO error = new ErrorResponseDTO("Méthode " + ex.getMethod() + " non prise en charge pour cette URL", null,
+                LocalDateTime.now(), HttpStatus.METHOD_NOT_ALLOWED.value());
+        return new ResponseEntity<>(error, HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
     // Spring 6.1 lève HandlerMethodValidationException et la requête finissait en 500
     @ExceptionHandler(org.springframework.web.method.annotation.HandlerMethodValidationException.class)
     public ResponseEntity<ErrorResponseDTO> handleMethodValidation(
