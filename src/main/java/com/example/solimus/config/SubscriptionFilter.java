@@ -51,7 +51,7 @@ public class SubscriptionFilter extends OncePerRequestFilter {
 
         // si la route ne commence pas par /api/provider/, ou si les abonnements sont suspendus,
         // on laisse passer sans vérification
-        if (!path.startsWith("/api/provider/") || !subscriptionPolicy.isEnabled()) {
+        if (!path.startsWith("/api/provider/") || !subscriptionPolicy.isProviderEnabled()) {
             filterChain.doFilter(request, response);
             return;
         }

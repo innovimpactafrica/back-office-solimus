@@ -272,6 +272,9 @@ public interface ChargeService {
      */
     ChargeDashboardDTO getChargeDashboard(Long residenceId);
 
+    // year : exercice affiché (budgets, appels, encaissements, impayés, graphiques) ; null = année en cours
+    ChargeDashboardDTO getChargeDashboard(Long residenceId, Integer year);
+
 
 
 }

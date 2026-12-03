@@ -64,7 +64,7 @@ public class SyndicSubscriptionServiceImpl implements SyndicSubscriptionService 
 
         // Abonnements suspendus : accès complet, toutes les fonctionnalités, aucune limite ni échéance.
         // Le front qui construit ses menus à partir de featureCodes affiche donc tous les menus.
-        if (!subscriptionPolicy.isEnabled()) {
+        if (!subscriptionPolicy.isSyndicEnabled()) {
             return MySyndicSubscriptionDTO.builder()
                     .planName("Accès complet")
                     .description("Les abonnements sont suspendus : toutes les fonctionnalités sont incluses.")
@@ -158,7 +158,7 @@ public class SyndicSubscriptionServiceImpl implements SyndicSubscriptionService 
     @Override
     @Transactional
     public SyndicPlanChangeResponseDTO initiateChangePlan(InitiateSyndicPlanChangeDTO dto) {
-        subscriptionPolicy.assertEnabled();
+        subscriptionPolicy.assertSyndicEnabled();
 
         // 1. Le syndic connecté est celui qui paie ici, en self-service — pas l'admin
         User currentSyndic = getCurrentSyndicForPayment();
@@ -174,7 +174,7 @@ public class SyndicSubscriptionServiceImpl implements SyndicSubscriptionService 
     @Override
     @Transactional
     public SyndicPlanChangeResponseDTO initiateRenewal(RenewSyndicSubscriptionDTO dto) {
-        subscriptionPolicy.assertEnabled();
+        subscriptionPolicy.assertSyndicEnabled();
 
         User currentSyndic = getCurrentSyndicForPayment();
 
@@ -305,7 +305,7 @@ public class SyndicSubscriptionServiceImpl implements SyndicSubscriptionService 
     @Scheduled(cron = "0 0 * * * *") // toutes les heures, à la minute 0
     @Transactional
     public void expireOutdatedSyndicSubscriptions() {
-        if (!subscriptionPolicy.isEnabled()) return; // abonnements suspendus : rien n'expire
+        if (!subscriptionPolicy.isSyndicEnabled()) return; // abonnements suspendus : rien n'expire
 
         List<SyndicSubscription> expired = syndicSubscriptionRepository
                 .findByStatusAndEndDateBefore(SubscriptionStatus.ACTIVE, LocalDateTime.now());
@@ -345,7 +345,7 @@ public class SyndicSubscriptionServiceImpl implements SyndicSubscriptionService 
      @Scheduled(cron = "0 0 8 * * *") // Exécute cette tâche automatiquement tous les jours à 8h
      @Transactional(readOnly = true)
      public void remindSyndicsOfUpcomingExpiration() {
-        if (!subscriptionPolicy.isEnabled()) return; // aucun rappel d'expiration à envoyer
+        if (!subscriptionPolicy.isSyndicEnabled()) return; // aucun rappel d'expiration à envoyer
 
        // Calcule la date située 10 jours après aujourd'hui
        LocalDate targetDate = LocalDate.now().plusDays(10);

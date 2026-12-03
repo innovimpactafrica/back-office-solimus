@@ -47,6 +47,8 @@ class InterventionPaymentProofServiceImplTest {
     @Mock private NotificationService notificationService;
     @Mock private PaymentProofDocumentService documentService;
     @Mock private com.example.solimus.services.platform.TravauxCommissionService travauxCommissionService;
+    @Mock private com.example.solimus.services.syndic.accounting.TreasuryService treasuryService;
+    @Mock private com.example.solimus.services.syndic.accounting.ProviderInvoiceService providerInvoiceService;
     @InjectMocks private InterventionPaymentProofServiceImpl service;
 
     private User owner;

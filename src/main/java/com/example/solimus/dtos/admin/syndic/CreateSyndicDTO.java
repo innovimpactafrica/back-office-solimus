@@ -48,9 +48,8 @@ public class CreateSyndicDTO {
     private Double latitude;   // rempli via l'autocomplète Google Places, optionnel
     private Double longitude;  // rempli via l'autocomplète Google Places, optionnel
 
-    // Abonnement — IGNORÉ tant que les abonnements sont suspendus (app.subscriptions.enabled=false) :
-    // le syndic est créé sans formule ni paiement. Obligatoires seulement si les abonnements sont réactivés
-    // (contrôle dans SyndicServiceImpl.createSyndic).
+    // Abonnement — obligatoires tant que les abonnements syndic sont actifs (app.subscriptions.syndic.enabled,
+    // vrai par défaut) : contrôle dans SyndicServiceImpl.createSyndic. Ignorés si les abonnements syndic sont suspendus.
     private Long syndicPlanId;
 
     private SubscriptionDuration duration;

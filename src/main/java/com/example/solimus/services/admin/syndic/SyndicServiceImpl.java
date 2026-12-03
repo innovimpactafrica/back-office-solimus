@@ -124,7 +124,7 @@ public class SyndicServiceImpl implements SyndicService {
 
         // 2. Formule et montant : seulement si les abonnements sont actifs. Suspendus, le syndic est
         // créé sans formule ni paiement, et a accès à toutes les fonctionnalités (PlanFeatureGuard).
-        boolean withSubscription = subscriptionPolicy.isEnabled();
+        boolean withSubscription = subscriptionPolicy.isSyndicEnabled();
         SyndicPlan plan = null;
         BigDecimal amountPaid = null;
         if (withSubscription) {

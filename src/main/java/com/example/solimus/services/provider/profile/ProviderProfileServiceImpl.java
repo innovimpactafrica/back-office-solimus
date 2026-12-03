@@ -186,7 +186,7 @@ public class ProviderProfileServiceImpl implements ProviderProfileService {
     public MySubscriptionDTO getMySubscription(Pageable pageable) {
 
         // Abonnements suspendus : accès complet sans formule ni paiement
-        if (!subscriptionPolicy.isEnabled()) {
+        if (!subscriptionPolicy.isProviderEnabled()) {
             return MySubscriptionDTO.builder()
                     .planName("Accès complet")
                     .active(true)

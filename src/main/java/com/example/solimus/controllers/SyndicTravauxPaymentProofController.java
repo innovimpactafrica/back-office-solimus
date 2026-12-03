@@ -62,9 +62,12 @@ public class SyndicTravauxPaymentProofController {
             @Parameter(description = METHOD_DOC) @RequestParam(required = false) OffPlatformPaymentMethod paymentMethod,
             @Parameter(description = "Date du paiement (yyyy-MM-dd), pas dans le futur") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paymentDate,
-            @Parameter(description = FILE_DOC, required = true) @RequestPart("document") MultipartFile document) {
+            @Parameter(description = FILE_DOC, required = true) @RequestPart("document") MultipartFile document,
+            @Parameter(description = "Compte de trésorerie d'où part le paiement (facultatif : compte des paiements par défaut). "
+                    + "L'écriture est passée quand le prestataire confirme la réception.")
+            @RequestParam(required = false) Long treasuryAccountId) {
         return ResponseEntity.status(HttpStatus.CREATED).body(proofService.declareDeposit(ProofPayerType.SYNDIC,
-                interventionId, amount, description, paymentMethod, paymentDate, document));
+                interventionId, amount, description, paymentMethod, paymentDate, document, treasuryAccountId));
     }
 
     @Operation(summary = "Déclarer le solde payé hors plateforme (avec preuve)",
@@ -87,9 +90,12 @@ public class SyndicTravauxPaymentProofController {
             @Parameter(description = METHOD_DOC) @RequestParam(required = false) OffPlatformPaymentMethod paymentMethod,
             @Parameter(description = "Date du paiement (yyyy-MM-dd), pas dans le futur") @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paymentDate,
-            @Parameter(description = FILE_DOC, required = true) @RequestPart("document") MultipartFile document) {
+            @Parameter(description = FILE_DOC, required = true) @RequestPart("document") MultipartFile document,
+            @Parameter(description = "Compte de trésorerie d'où part le paiement (facultatif : compte des paiements par défaut). "
+                    + "L'écriture est passée quand le prestataire confirme la réception.")
+            @RequestParam(required = false) Long treasuryAccountId) {
         return ResponseEntity.status(HttpStatus.CREATED).body(proofService.declareBalance(ProofPayerType.SYNDIC,
-                interventionId, description, paymentMethod, paymentDate, document));
+                interventionId, description, paymentMethod, paymentDate, document, treasuryAccountId));
     }
 
     @Operation(summary = "Historique des paiements déclarés pour une intervention (acompte et solde)")

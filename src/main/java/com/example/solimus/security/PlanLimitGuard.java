@@ -30,7 +30,7 @@ public class PlanLimitGuard {
     private final SubscriptionPolicy subscriptionPolicy; // abonnements suspendus = aucune limite
 
     public void assertCanAddResidence(User syndic) {
-        if (!subscriptionPolicy.isEnabled()) {
+        if (!subscriptionPolicy.isSyndicEnabled()) {
             return;
         }
 
@@ -57,7 +57,7 @@ public class PlanLimitGuard {
     // lots sur le point d'être ajoutés (pas un par un), pour bloquer d'un coup un ajout groupé
     // qui dépasserait la limite, plutôt que d'en laisser passer une partie
     public void assertCanAddApartments(User syndic, int countToAdd) {
-        if (!subscriptionPolicy.isEnabled()) {
+        if (!subscriptionPolicy.isSyndicEnabled()) {
             return;
         }
 

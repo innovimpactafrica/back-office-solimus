@@ -121,7 +121,7 @@ public class MobileMoneyPaymentController {
             @Parameter(description = PHONE_DOC) @RequestParam(required = false) String phoneNumber,
             @Valid @RequestBody MobileMoneyCreateSyndicDTO body) {
         // Abonnements suspendus : rien à payer, utiliser POST /api/admin/syndics
-        subscriptionPolicy.assertEnabled();
+        subscriptionPolicy.assertSyndicEnabled();
         CreateSyndicDTO dto = new CreateSyndicDTO();
         dto.setFirstName(body.getFirstName());
         dto.setLastName(body.getLastName());

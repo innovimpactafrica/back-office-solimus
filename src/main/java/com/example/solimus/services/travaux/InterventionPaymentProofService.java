@@ -27,6 +27,15 @@ public interface InterventionPaymentProofService {
                                                OffPlatformPaymentMethod paymentMethod, LocalDate paymentDate,
                                                MultipartFile document);
 
+    // Syndic : même déclaration, avec le compte de trésorerie d'où part le paiement (null = compte par défaut)
+    InterventionPaymentProofDTO declareDeposit(ProofPayerType payerType, Long interventionId, BigDecimal amount,
+                                               String description, OffPlatformPaymentMethod paymentMethod,
+                                               LocalDate paymentDate, MultipartFile document, Long treasuryAccountId);
+
+    InterventionPaymentProofDTO declareBalance(ProofPayerType payerType, Long interventionId, String description,
+                                               OffPlatformPaymentMethod paymentMethod, LocalDate paymentDate,
+                                               MultipartFile document, Long treasuryAccountId);
+
     List<InterventionPaymentProofDTO> getProofsForPayer(ProofPayerType payerType, Long interventionId);
 
     // ── Prestataire ──

@@ -84,7 +84,7 @@ public class SyndicChargePaymentProofController {
     })
     @PostMapping("/validate")
     public ResponseEntity<ProofBatchResultDTO> validate(@Valid @RequestBody ProofValidationRequestDTO body) {
-        return ResponseEntity.ok(proofService.validateProofs(body.getProofIds()));
+        return ResponseEntity.ok(proofService.validateProofs(body.getProofIds(), body.getTreasuryAccountId()));
     }
 
     @Operation(summary = "Rejeter une ou plusieurs preuves (motif obligatoire)",

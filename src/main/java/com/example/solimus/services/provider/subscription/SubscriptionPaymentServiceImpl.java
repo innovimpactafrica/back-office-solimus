@@ -53,7 +53,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     @Override
     @Transactional
     public SubscriptionPaymentResponseDTO initiatePayment(InitiateSubscriptionPaymentDTO dto) {
-        subscriptionPolicy.assertEnabled();
+        subscriptionPolicy.assertProviderEnabled();
 
         // On identifie le prestataire connecté grâce à son JWT
         User currentProvider = getCurrentUser();
@@ -188,7 +188,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     @Scheduled(cron = "0 0 * * * *") // toutes les heures, à la minute 0
     @Transactional
     public void expireOutdatedSubscriptions() {
-        if (!subscriptionPolicy.isEnabled()) return; // abonnements suspendus : rien n'expire
+        if (!subscriptionPolicy.isProviderEnabled()) return; // abonnements suspendus : rien n'expire
 
         // On récupère toutes les Subscription encore marquées ACTIVE
         // mais dont la date de fin est déjà passée par rapport à maintenant

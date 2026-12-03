@@ -68,6 +68,8 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
     private final StatusRecalculationService statusRecalculationService;
     private final NotificationService notificationService;
     private final PaymentProofDocumentService documentService;
+    private final com.example.solimus.services.syndic.accounting.TreasuryService treasuryService;
+    private final com.example.solimus.services.syndic.accounting.ProviderInvoiceService providerInvoiceService;
 
     // =========================================================================
     // PAYEUR : DÉCLARATIONS
@@ -78,6 +80,14 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
     public InterventionPaymentProofDTO declareDeposit(ProofPayerType payerType, Long interventionId, BigDecimal amount,
                                                       String description, OffPlatformPaymentMethod paymentMethod,
                                                       LocalDate paymentDate, MultipartFile document) {
+        return declareDeposit(payerType, interventionId, amount, description, paymentMethod, paymentDate, document, null);
+    }
+
+    @Override
+    @Transactional
+    public InterventionPaymentProofDTO declareDeposit(ProofPayerType payerType, Long interventionId, BigDecimal amount,
+                                                      String description, OffPlatformPaymentMethod paymentMethod,
+                                                      LocalDate paymentDate, MultipartFile document, Long treasuryAccountId) {
         User payer = getCurrentUser();
         String cleanDescription = validateCommon(description, paymentDate);
         InterventionRequest request = interventionRepository.findByIdForUpdate(interventionId)
@@ -108,6 +118,7 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
 
         InterventionPaymentProof proof = buildProof(request, payer, payerType, PaymentType.ACOMPTE, amount,
                 cleanDescription, paymentMethod, paymentDate, document);
+        attachTreasuryAccount(proof, payer, treasuryAccountId);
         notifyProviderOfDeclaration(proof);
         return toDto(proof);
     }
@@ -117,6 +128,14 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
     public InterventionPaymentProofDTO declareBalance(ProofPayerType payerType, Long interventionId, String description,
                                                       OffPlatformPaymentMethod paymentMethod, LocalDate paymentDate,
                                                       MultipartFile document) {
+        return declareBalance(payerType, interventionId, description, paymentMethod, paymentDate, document, null);
+    }
+
+    @Override
+    @Transactional
+    public InterventionPaymentProofDTO declareBalance(ProofPayerType payerType, Long interventionId, String description,
+                                                      OffPlatformPaymentMethod paymentMethod, LocalDate paymentDate,
+                                                      MultipartFile document, Long treasuryAccountId) {
         User payer = getCurrentUser();
         String cleanDescription = validateCommon(description, paymentDate);
         InterventionRequest request = interventionRepository.findByIdForUpdate(interventionId)
@@ -142,6 +161,7 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
 
         InterventionPaymentProof proof = buildProof(request, payer, payerType, PaymentType.SOLDE, balance,
                 cleanDescription, paymentMethod, paymentDate, document);
+        attachTreasuryAccount(proof, payer, treasuryAccountId);
         notifyProviderOfDeclaration(proof);
         return toDto(proof);
     }
@@ -319,6 +339,12 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
                     "Intervention clôturée après paiement — " + request.getTitle(), null);
         }
 
+        // Syndic payeur : décaissement enregistré sur son compte de trésorerie et rattaché à la facture des travaux
+        if (proof.getPayerType() == ProofPayerType.SYNDIC) {
+            providerInvoiceService.recordSyndicTravauxPayment(request, proof.getPayer(), provider, amount,
+                    payment.getReference(), proof.getTreasuryAccountId(), proof.getPaymentDate(), typeLabel(proof.getType()));
+        }
+
         proof.setStatus(ProofStatus.VALIDATED);
         proof.setReviewedAt(LocalDateTime.now());
         proof.setAmount(amount);
@@ -335,6 +361,16 @@ public class InterventionPaymentProofServiceImpl implements InterventionPaymentP
                 + (proof.getType() == PaymentType.SOLDE ? " : l'intervention est clôturée." : ".");
         AfterCommit.run(() -> notificationService.sendPush(payerId, "Paiement confirmé", body));
         return null;
+    }
+
+    // Syndic payeur : mémorise le compte de trésorerie choisi (contrôlé maintenant, écriture à la confirmation)
+    private void attachTreasuryAccount(InterventionPaymentProof proof, User payer, Long treasuryAccountId) {
+        if (treasuryAccountId == null || proof.getPayerType() != ProofPayerType.SYNDIC) {
+            return;
+        }
+        treasuryService.assertOwnedActiveAccount(payer, treasuryAccountId);
+        proof.setTreasuryAccountId(treasuryAccountId);
+        proofRepository.save(proof);
     }
 
     private void markRejected(InterventionPaymentProof proof, String reason) {

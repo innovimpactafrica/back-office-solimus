@@ -36,6 +36,7 @@ import java.util.List;
 public class ProviderPaymentProofController {
 
     private final InterventionPaymentProofService proofService;
+    private final com.example.solimus.services.syndic.accounting.AccountingExportService exportService;
 
     @Operation(summary = "Lister les paiements déclarés à mon intention",
             description = "Filtres : status (PENDING_VALIDATION, VALIDATED, REJECTED), search (titre de l'intervention ou référence PTV-).")
@@ -50,6 +51,15 @@ public class ProviderPaymentProofController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(proofService.getProofsForProvider(status, search, page, size));
+    }
+
+    @Operation(summary = "Exporter en PDF mes paiements de travaux reçus (preuves)")
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportPdf(
+            @Parameter(description = "PENDING_VALIDATION, VALIDATED ou REJECTED ; absent = tous") @RequestParam(required = false) ProofStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return SyndicTreasuryController.download(exportService.exportTravauxPaymentProofsForProvider(status, from, to));
     }
 
     @Operation(summary = "Détail d'un paiement déclaré (avec le lien du justificatif)")

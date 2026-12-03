@@ -56,6 +56,7 @@ class SyndicTravauxDepositTest {
 
     // Canal de paiement en ligne autorisé (mock sans effet) : ce test couvre la logique du paiement wallet
     @Mock private PaymentChannelPolicy paymentChannelPolicy;
+    @Mock private com.example.solimus.repositories.TreasuryEntryRepository treasuryEntryRepository;
     @InjectMocks private SyndicTravauxServiceImpl service;
 
     private User syndic;

@@ -5,39 +5,51 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Abonnements (syndic et prestataire) : activés ou suspendus.
- * <p>
- * Suspendus par défaut ({@code app.subscriptions.enabled=false}) : l'application ne gère aucun paiement
- * d'abonnement. Tout compte, une fois créé et connecté, a accès à toutes les fonctionnalités :
+ * Abonnements, réglés séparément pour les syndics et pour les prestataires.
  * <ul>
- *   <li>aucune vérification de formule ({@code PlanFeatureGuard}) ni de limite de résidences / lots
- *       ({@code PlanLimitGuard}) pour le syndic ;</li>
- *   <li>aucun blocage des routes {@code /api/provider/**} ({@code SubscriptionFilter}) ;</li>
- *   <li>prestataires notifiés des demandes de travaux sans condition d'abonnement ;</li>
- *   <li>création d'un syndic par l'admin sans formule, durée ni paiement ;</li>
- *   <li>endpoints de souscription / renouvellement / changement de formule refusés (400).</li>
+ *   <li><b>Syndic</b> ({@code app.subscriptions.syndic.enabled}, actif par défaut) : formule obligatoire, payée
+ *       via TouchPay / GU (Wave, Orange Money). Fonctionnalités et limites selon la formule
+ *       ({@code PlanFeatureGuard}, {@code PlanLimitGuard}) ; création d'un syndic par l'admin avec formule,
+ *       durée et paiement.</li>
+ *   <li><b>Prestataire</b> ({@code app.subscriptions.provider.enabled}, suspendu par défaut) : aucun blocage des
+ *       routes {@code /api/provider/**}, aucune condition d'abonnement pour recevoir les demandes ; l'accès aux
+ *       demandes dépend du solde du wallet.</li>
  * </ul>
- * Les données d'abonnement existantes ne sont ni modifiées ni supprimées : {@code SUBSCRIPTIONS_ENABLED=true}
- * rétablit le comportement précédent sans migration.
+ * Désactivé, un type d'abonnement ne bloque plus rien et ses endpoints de paiement renvoient 400 ; les
+ * données d'abonnement existantes ne sont jamais modifiées.
  */
 @Component
 public class SubscriptionPolicy {
 
-    private final boolean enabled;
+    private final boolean syndicEnabled;
+    private final boolean providerEnabled;
 
-    public SubscriptionPolicy(@Value("${app.subscriptions.enabled:false}") boolean enabled) {
-        this.enabled = enabled;
+    public SubscriptionPolicy(@Value("${app.subscriptions.syndic.enabled:true}") boolean syndicEnabled,
+                              @Value("${app.subscriptions.provider.enabled:false}") boolean providerEnabled) {
+        this.syndicEnabled = syndicEnabled;
+        this.providerEnabled = providerEnabled;
     }
 
-    public boolean isEnabled() {
-        return enabled;
+    public boolean isSyndicEnabled() {
+        return syndicEnabled;
     }
 
-    /** Pour les endpoints de souscription, renouvellement et changement de formule. */
-    public void assertEnabled() {
-        if (!enabled) {
-            throw new BadRequestException("Les abonnements sont suspendus : l'accès à toutes les fonctionnalités "
-                    + "est inclus, aucun paiement d'abonnement n'est nécessaire.");
+    public boolean isProviderEnabled() {
+        return providerEnabled;
+    }
+
+    /** Endpoints de souscription / renouvellement / changement de formule du syndic. */
+    public void assertSyndicEnabled() {
+        if (!syndicEnabled) {
+            throw new BadRequestException("Les abonnements syndic sont suspendus : aucun paiement d'abonnement n'est nécessaire.");
+        }
+    }
+
+    /** Endpoints de souscription / renouvellement du prestataire. */
+    public void assertProviderEnabled() {
+        if (!providerEnabled) {
+            throw new BadRequestException("Les abonnements prestataire sont suspendus : l'accès aux demandes dépend "
+                    + "du solde de votre wallet, aucun paiement d'abonnement n'est nécessaire.");
         }
     }
 }

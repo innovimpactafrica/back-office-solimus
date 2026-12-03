@@ -55,6 +55,7 @@ public class PaymentConfirmationService {
     private final WalletService walletService;
     private final ProviderWalletRepository providerWalletRepository;
     private final ProviderWalletTransactionRepository providerWalletTransactionRepository;
+    private final com.example.solimus.services.syndic.accounting.TreasuryService treasuryService;
     private final com.example.solimus.services.platform.TravauxCommissionService travauxCommissionService;
     private final ProviderSubscriptionRepository providerSubscriptionRepository;
     private final SyndicSubscriptionRepository syndicSubscriptionRepository;
@@ -808,6 +809,13 @@ public class PaymentConfirmationService {
                     transaction.setReference(paiement.getReference());
                     syndicWalletTransactionRepository.save(transaction);
 
+                    // Encaissement enregistré automatiquement sur le compte de trésorerie du moyen de paiement
+                    treasuryService.recordChargeCollection(residence.getSyndic(), residence, paiement.getOwner(),
+                            paiement.getAmount(), paiement.getReference(),
+                            "Encaissement charges — " + item.getReference() + " — " + paiement.getOwner().getFirstName()
+                                    + " " + paiement.getOwner().getLastName(),
+                            null, com.example.solimus.services.syndic.accounting.TreasuryService.typeOf(paiement.getMethod()));
+
                     // Tracer l'activité de paiement
                     ActivityLog activityLog = new ActivityLog();
                     activityLog.setResidence(residence);
@@ -918,6 +926,13 @@ public class PaymentConfirmationService {
                     transaction.setTransactionDate(LocalDateTime.now());
                     transaction.setReference(paiement.getReference());
                     syndicWalletTransactionRepository.save(transaction);
+
+                    // Encaissement enregistré automatiquement sur le compte de trésorerie du moyen de paiement
+                    treasuryService.recordChargeCollection(residence.getSyndic(), residence, paiement.getOwner(),
+                            paiement.getAmount(), paiement.getReference(),
+                            "Encaissement charges — " + item.getReference() + " — " + paiement.getOwner().getFirstName()
+                                    + " " + paiement.getOwner().getLastName(),
+                            null, com.example.solimus.services.syndic.accounting.TreasuryService.typeOf(paiement.getMethod()));
 
                     // Tracer l'activité de paiement
                     ActivityLog activityLog = new ActivityLog();

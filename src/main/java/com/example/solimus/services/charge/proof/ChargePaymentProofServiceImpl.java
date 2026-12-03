@@ -63,6 +63,7 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
     private final StatusRecalculationService statusRecalculationService;
     private final NotificationService notificationService;
     private final PaymentProofDocumentService documentService;
+    private final com.example.solimus.services.syndic.accounting.TreasuryService treasuryService;
 
     // =========================================================================
     // COPROPRIÉTAIRE : DÉPÔT D'UNE PREUVE
@@ -222,6 +223,12 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
     @Override
     @Transactional
     public ProofBatchResultDTO validateProofs(List<Long> proofIds) {
+        return validateProofs(proofIds, null);
+    }
+
+    @Override
+    @Transactional
+    public ProofBatchResultDTO validateProofs(List<Long> proofIds, Long treasuryAccountId) {
         User syndic = getCurrentUser();
         List<Long> succeeded = new ArrayList<>();
         List<ProofBatchResultDTO.Failure> failures = new ArrayList<>();
@@ -231,8 +238,8 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
             String refusal = checkReviewable(proof, syndic);
             if (refusal == null) {
                 refusal = proof.getChargeType() == ChargeType.REGULAR
-                        ? settleRegular(proof, syndic)
-                        : settleExceptional(proof, syndic);
+                        ? settleRegular(proof, syndic, treasuryAccountId)
+                        : settleExceptional(proof, syndic, treasuryAccountId);
             }
             if (refusal == null) {
                 succeeded.add(id);
@@ -277,7 +284,7 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
     // =========================================================================
 
     // null si la charge courante est soldée, sinon la raison du refus
-    private String settleRegular(ChargePaymentProof proof, User syndic) {
+    private String settleRegular(ChargePaymentProof proof, User syndic, Long treasuryAccountId) {
         ChargeCallItem item = chargeCallItemRepository.findByIdForUpdate(proof.getChargeCallItem().getId())
                 .orElse(null);
         if (item == null) {
@@ -312,6 +319,12 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
         statusRecalculationService.recalculateResidenceHealthStatus(residence);
 
         markValidated(proof, syndic, payment.getReference(), amount);
+        // Encaissement enregistré automatiquement sur le compte de trésorerie (choisi, ou celui du moyen de paiement)
+        treasuryService.recordChargeCollection(syndic, residence, proof.getCoOwner(), amount, payment.getReference(),
+                "Encaissement charges — " + chargeTitleOf(proof) + " — "
+                        + proof.getCoOwner().getFirstName() + " " + proof.getCoOwner().getLastName(),
+                treasuryAccountId,
+                com.example.solimus.services.syndic.accounting.TreasuryService.typeOf(proof.getPaymentMethod()));
         logActivity(residence, proof.getCoOwner(), "CHARGE_CALL_PAYMENT", payment.getId(),
                 "Paiement charges validé (hors plateforme)", item.getReference() + " — " + amount.toPlainString() + " FCFA");
         notifyValidated(proof, amount);
@@ -319,7 +332,7 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
     }
 
     // null si la charge exceptionnelle est soldée, sinon la raison du refus
-    private String settleExceptional(ChargePaymentProof proof, User syndic) {
+    private String settleExceptional(ChargePaymentProof proof, User syndic, Long treasuryAccountId) {
         ExceptionalCallItem item = exceptionalCallItemRepository.findByIdForUpdate(proof.getExceptionalCallItem().getId())
                 .orElse(null);
         if (item == null) {
@@ -349,6 +362,12 @@ public class ChargePaymentProofServiceImpl implements ChargePaymentProofService 
 
         Residence residence = item.getExceptionalCall().getResidence();
         markValidated(proof, syndic, payment.getReference(), amount);
+        // Encaissement enregistré automatiquement sur le compte de trésorerie (choisi, ou celui du moyen de paiement)
+        treasuryService.recordChargeCollection(syndic, residence, proof.getCoOwner(), amount, payment.getReference(),
+                "Encaissement charges — " + chargeTitleOf(proof) + " — "
+                        + proof.getCoOwner().getFirstName() + " " + proof.getCoOwner().getLastName(),
+                treasuryAccountId,
+                com.example.solimus.services.syndic.accounting.TreasuryService.typeOf(proof.getPaymentMethod()));
         logActivity(residence, proof.getCoOwner(), "EXCEPTIONAL_CALL_PAYMENT", payment.getId(),
                 "Paiement charge exceptionnelle validé (hors plateforme)",
                 item.getExceptionalCall().getTitle() + " — " + amount.toPlainString() + " FCFA");

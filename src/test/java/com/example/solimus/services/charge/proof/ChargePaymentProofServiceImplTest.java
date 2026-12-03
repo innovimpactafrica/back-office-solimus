@@ -50,6 +50,7 @@ class ChargePaymentProofServiceImplTest {
     @Mock private NotificationService notificationService;
     @Mock private PaymentProofDocumentService documentService;
     @Mock private SyndicWalletTransactionRepository syndicWalletTransactionRepository; // ne doit jamais servir
+    @Mock private com.example.solimus.services.syndic.accounting.TreasuryService treasuryService;
     @InjectMocks private ChargePaymentProofServiceImpl service;
 
     private User owner;
@@ -160,6 +161,12 @@ class ChargePaymentProofServiceImplTest {
         assertThat(payment.getValue().getOffPlatform()).isTrue();
         assertThat(proof.getPaymentReference()).isEqualTo("CPY-000055");
         verifyNoInteractions(syndicWalletTransactionRepository);
+        // L'encaissement est enregistré dans la trésorerie du syndic (compte par défaut : null)
+        verify(treasuryService).recordChargeCollection(org.mockito.ArgumentMatchers.eq(syndic),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(proof.getCoOwner()),
+                org.mockito.ArgumentMatchers.argThat(a -> a.compareTo(new BigDecimal("45000")) == 0),
+                org.mockito.ArgumentMatchers.eq("CPY-000055"), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

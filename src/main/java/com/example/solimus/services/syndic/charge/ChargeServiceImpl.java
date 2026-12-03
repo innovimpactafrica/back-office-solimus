@@ -50,6 +50,7 @@ public class ChargeServiceImpl implements ChargeService {
     private final MinioService minioService;
     private final CommonFacilityRepository commonFacilityRepository;
     private final SyndicWalletTransactionRepository syndicWalletTransactionRepository;
+    private final com.example.solimus.repositories.TreasuryEntryRepository treasuryEntryRepository;
     private final BudgetItemRepository budgetItemRepository;
     private final ActivityLogRepository activityLogRepository;
     private final SyndicWalletRepository syndicWalletRepository;
@@ -432,8 +433,12 @@ public class ChargeServiceImpl implements ChargeService {
                 .map(SyndicWalletTransaction::getAmount) // récupère le montant de chaque transaction
                 .reduce(BigDecimal.ZERO, BigDecimal::add); // additionne tous les montants, en partant de 0
 
-        // On repasse en valeur positive pour l'affichage
-        BigDecimal depensesReellesGlobal = depensesBrutes.abs();
+        // On repasse en valeur positive pour l'affichage, et on ajoute les dépenses / factures payées depuis
+        // les comptes de trésorerie et imputées aux postes de ce budget
+        BigDecimal depensesTresorerie = budget.getItems().stream()
+                .map(it -> treasuryOutflow(it.getId()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal depensesReellesGlobal = depensesBrutes.abs().add(depensesTresorerie);
 
         // --- Construction du DTO principal (les 4 KPI) ---
         BudgetOverviewDTO dto = new BudgetOverviewDTO();
@@ -2368,9 +2373,20 @@ public class ChargeServiceImpl implements ChargeService {
     @Override
     @Transactional(readOnly = true)
     public ChargeDashboardDTO getChargeDashboard(Long residenceId) {
+        return getChargeDashboard(residenceId, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChargeDashboardDTO getChargeDashboard(Long residenceId, Integer year) {
 
         // Récupère le syndic actuellement connecté
         User currentSyndic = getCurrentUser();
+        // Exercice affiché : l'année demandée, sinon l'année en cours (comportement d'origine)
+        boolean yearFiltered = year != null;
+        if (yearFiltered && (year < 2000 || year > 2100)) {
+            throw new BadRequestException("Année invalide : " + year);
+        }
 
         ChargeDashboardDTO dto = new ChargeDashboardDTO();
 
@@ -2378,9 +2394,14 @@ public class ChargeServiceImpl implements ChargeService {
 
         // Récupère les budgets ACTIVE de l'année en cours — une résidence dont le budget n'a pas
         // encore été renouvelé pour cette année n'est pas comptée ici (son ancien budget est d'une autre année)
-        int currentYear = Year.now().getValue();
-        List<Budget> activeBudgets = budgetRepository.findBySyndicIdAndStatusAndAnnee(
-                currentSyndic.getId(), BudgetStatus.ACTIVE, currentYear);
+        int currentYear = yearFiltered ? year : Year.now().getValue();
+        List<Budget> activeBudgets = new ArrayList<>(budgetRepository.findBySyndicIdAndStatusAndAnnee(
+                currentSyndic.getId(), BudgetStatus.ACTIVE, currentYear));
+        // Exercice filtré (souvent passé) : les budgets clôturés de cette année comptent aussi
+        if (yearFiltered) {
+            activeBudgets.addAll(budgetRepository.findBySyndicIdAndStatusAndAnnee(
+                    currentSyndic.getId(), BudgetStatus.CLOSED, currentYear));
+        }
 
         BigDecimal annualBudget = activeBudgets.stream()
                 .map(Budget::getBudgetTotal)
@@ -2391,6 +2412,10 @@ public class ChargeServiceImpl implements ChargeService {
         // --- Total Appelé ---
 
         List<ChargeCall> allChargeCalls = chargeCallRepository.findByBudgetSyndicId(currentSyndic.getId());
+        if (yearFiltered) {
+            allChargeCalls = allChargeCalls.stream()
+                    .filter(cc -> cc.getYear() != null && cc.getYear() == currentYear).toList();
+        }
 
         BigDecimal totalCalled = allChargeCalls.stream()
                 .map(ChargeCall::getTotalAmount)
@@ -2401,13 +2426,20 @@ public class ChargeServiceImpl implements ChargeService {
 
         // --- Total Encaissé (depuis toujours, toutes années — cohérent avec Total Appelé et Impayés) ---
 
-        BigDecimal totalCollected = chargeCallPaymentRepository.sumByBudgetSyndicId(currentSyndic.getId());
+        BigDecimal totalCollected = yearFiltered
+                ? chargeCallPaymentRepository.sumByBudgetSyndicIdAndCallYear(currentSyndic.getId(), currentYear)
+                : chargeCallPaymentRepository.sumByBudgetSyndicId(currentSyndic.getId());
         dto.setTotalCollected(totalCollected);
         dto.setTotalCollectedEvolutionPercent(calculateCollectedEvolution(currentSyndic.getId()));
 
         // --- Impayés ---
 
         List<ChargeCallItem> allUnpaidItems = chargeCallItemRepository.findAllUnpaidByBudgetSyndicId(currentSyndic.getId());
+        if (yearFiltered) {
+            allUnpaidItems = allUnpaidItems.stream()
+                    .filter(i -> i.getChargeCall() != null && i.getChargeCall().getYear() != null
+                            && i.getChargeCall().getYear() == currentYear).toList();
+        }
 
         BigDecimal unpaidAmount = allUnpaidItems.stream()
                 .map(item -> item.getRemainingAmount())
@@ -2424,11 +2456,11 @@ public class ChargeServiceImpl implements ChargeService {
 
 
         // --- Graphique Encaissement Mensuel (12 mois, Prévu vs Encaissé) ---
-        dto.setMonthlyCollection(buildMonthlyCollection(currentSyndic.getId()));
+        dto.setMonthlyCollection(buildMonthlyCollection(currentSyndic.getId(), currentYear));
 
         // --- Camembert Répartition des Postes ---
         Long resolvedResidenceId = residenceId != null ? residenceId : resolveDefaultResidenceForDashboard(currentSyndic.getId());
-        dto.setPostesRepartition(buildPostesRepartition(resolvedResidenceId));
+        dto.setPostesRepartition(buildPostesRepartition(resolvedResidenceId, currentYear));
 
         return dto;
     }
@@ -2504,12 +2536,12 @@ public class ChargeServiceImpl implements ChargeService {
     }
 
     // Construit les 12 points du graphique "Encaissement mensuel" pour l'année en cours
-    private List<MonthlyCollectionDTO> buildMonthlyCollection(Long syndicId) {
+    private List<MonthlyCollectionDTO> buildMonthlyCollection(Long syndicId, int year) {
 
         String[] monthLabels = {"Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc"};
         List<MonthlyCollectionDTO> result = new ArrayList<>();
 
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = year;
 
         for (int month = 1; month <= 12; month++) {
 
@@ -2540,7 +2572,7 @@ public class ChargeServiceImpl implements ChargeService {
 
     // Construit le camembert "Répartition des postes" pour une résidence et l'année en cours
     // (uniquement si son budget de cette année est ACTIVE)
-    private BudgetPostesRepartitionDTO buildPostesRepartition(Long residenceId) {
+    private BudgetPostesRepartitionDTO buildPostesRepartition(Long residenceId, int year) {
 
         BudgetPostesRepartitionDTO dto = new BudgetPostesRepartitionDTO();
 
@@ -2549,9 +2581,12 @@ public class ChargeServiceImpl implements ChargeService {
             return dto;
         }
 
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = year;
 
-        Budget budget = budgetRepository.findByResidenceIdAndAnneeAndStatus(residenceId, currentYear, BudgetStatus.ACTIVE).orElse(null);
+        // Budget actif de l'exercice, sinon (exercice passé) le budget clôturé
+        Budget budget = budgetRepository.findByResidenceIdAndAnneeAndStatus(residenceId, currentYear, BudgetStatus.ACTIVE)
+                .or(() -> budgetRepository.findByResidenceIdAndAnneeAndStatus(residenceId, currentYear, BudgetStatus.CLOSED))
+                .orElse(null);
 
         if (budget == null) {
             dto.setPostes(List.of());
@@ -2930,13 +2965,21 @@ public class ChargeServiceImpl implements ChargeService {
 
     // Construit une ligne du tableau des postes : montant réel = tout ce qui a déjà été
     // payé sur ce poste précis, peu importe s'il est lié à un bien commun ou non
+    // Dépenses nettes imputées à ce poste depuis les comptes de trésorerie (dépenses et factures payées)
+    private BigDecimal treasuryOutflow(Long budgetItemId) {
+        BigDecimal sum = treasuryEntryRepository.sumNetOutflowByBudgetItemId(budgetItemId, java.util.List.of(com.example.solimus.enums.TreasuryEntryCategory.DEPENSE, com.example.solimus.enums.TreasuryEntryCategory.PAIEMENT_FACTURE));
+        return sum == null ? BigDecimal.ZERO : sum;
+    }
+
     private BudgetItemOverviewDTO buildItemOverview(BudgetItem item, BigDecimal budgetTotal) {
         BudgetItemOverviewDTO itemDto = new BudgetItemOverviewDTO();
         itemDto.setId(item.getId());
         itemDto.setLibelle(item.getLibelle());
         itemDto.setMontantPrevu(item.getMontant());
 
-        BigDecimal montantReel = syndicWalletTransactionRepository.sumByBudgetItemId(item.getId());
+        // Réalisé = anciennes dépenses du wallet + dépenses / factures payées depuis les comptes de trésorerie
+        BigDecimal montantReel = syndicWalletTransactionRepository.sumByBudgetItemId(item.getId())
+                .add(treasuryOutflow(item.getId()));
 
         itemDto.setMontantReel(montantReel);
         itemDto.setEcart(item.getMontant().subtract(montantReel));

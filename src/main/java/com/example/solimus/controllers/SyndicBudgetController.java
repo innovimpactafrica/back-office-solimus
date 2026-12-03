@@ -37,6 +37,11 @@ import java.util.List;
 @Tag(name = "Syndic - Charges", description = "Gestion des charges par le syndic")
 public class SyndicBudgetController {
 
+    // false (défaut) : plus d'enregistrement de dépenses au niveau du budget (passer par la trésorerie)
+    @org.springframework.beans.factory.annotation.Value("${app.budget.expenses-enabled:false}")
+    private boolean budgetExpensesEnabled;
+
+
     private final ChargeService chargeService;
     private final SyndicResidenceService syndicResidenceService;
 
@@ -582,7 +587,9 @@ public class SyndicBudgetController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Enregistrer une dépense", description = "Enregistre une sortie d'argent catégorisée sur un poste budgétaire, avec ou sans dossier Travaux associé", tags = {"Syndic - Charges"})
+    @Operation(deprecated = true, summary = "[Supprimé] Enregistrer une dépense au niveau du budget",
+            description = "Renvoie 400. Remplacé par POST /api/syndic/treasury/accounts/{accountId}/operations "
+                    + "(category=DEPENSE, budgetItemId) et par le module Factures prestataires.", tags = {"Syndic - Charges"})
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Dépense enregistrée avec succès",
                     content = @Content(schema = @Schema(implementation = CreateBudgetExpenseResultDTO.class))),
@@ -602,6 +609,14 @@ public class SyndicBudgetController {
             @RequestParam(required = false) String beneficiaryName,
             @RequestParam(required = false) MultipartFile justificatif
     ) {
+        // Les dépenses ne s'enregistrent plus au niveau du budget : elles passent par les comptes de
+        // trésorerie (POST /api/syndic/treasury/accounts/{id}/operations, category=DEPENSE, budgetItemId=…)
+        // ou par le module Factures prestataires. Le budget reste un outil de consultation.
+        if (!budgetExpensesEnabled) {
+            throw new com.example.solimus.exceptions.BadRequestException("Les dépenses s'enregistrent désormais depuis un "
+                    + "compte de trésorerie (Trésorerie > Enregistrer une opération > Dépense, en choisissant le poste "
+                    + "budgétaire) ou depuis le module Factures prestataires.");
+        }
         CreateBudgetExpenseDTO dto = CreateBudgetExpenseDTO.builder()
                 .amount(amount)
                 .budgetItemId(budgetItemId)
@@ -727,7 +742,10 @@ public class SyndicBudgetController {
     })
     @GetMapping("/dashboard")
     public ResponseEntity<ChargeDashboardDTO> getChargeDashboard(
-            @RequestParam(required = false) Long residenceId) {
-        return ResponseEntity.ok(chargeService.getChargeDashboard(residenceId));
+            @RequestParam(required = false) Long residenceId,
+            @io.swagger.v3.oas.annotations.Parameter(description = "Exercice (ex. 2026) : budgets, appels, encaissements, impayés "
+                    + "et graphiques de cette année ; absent = année en cours", example = "2026")
+            @RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(chargeService.getChargeDashboard(residenceId, year));
     }
 }

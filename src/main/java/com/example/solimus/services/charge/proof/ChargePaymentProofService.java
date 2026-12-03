@@ -32,5 +32,8 @@ public interface ChargePaymentProofService {
 
     ProofBatchResultDTO validateProofs(List<Long> proofIds);
 
+    // Validation avec le compte de trésorerie qui reçoit l'encaissement (null = compte par défaut)
+    ProofBatchResultDTO validateProofs(List<Long> proofIds, Long treasuryAccountId);
+
     ProofBatchResultDTO rejectProofs(List<Long> proofIds, String reason);
 }

@@ -77,6 +77,7 @@ public class SyndicTravauxServiceImpl implements SyndicTravauxService {
     private final QuoteRepository quoteRepository;
     private final SyndicWalletRepository syndicWalletRepository;
     private final SyndicWalletTransactionRepository syndicWalletTransactionRepository;
+    private final com.example.solimus.repositories.TreasuryEntryRepository treasuryEntryRepository;
     private final ProviderWalletRepository providerWalletRepository;
     private final ProviderWalletTransactionRepository providerWalletTransactionRepository;
     private final PaymentRepository paymentRepository;
@@ -584,7 +585,9 @@ public class SyndicTravauxServiceImpl implements SyndicTravauxService {
 
     // Calcule ce qui a déjà été dépensé pour un poste budgétaire
     private BigDecimal calculerMontantReelDuPoste(BudgetItem item) {
-        return syndicWalletTransactionRepository.sumByBudgetItemId(item.getId());
+        BigDecimal treasury = treasuryEntryRepository.sumNetOutflowByBudgetItemId(item.getId(), java.util.List.of(com.example.solimus.enums.TreasuryEntryCategory.DEPENSE, com.example.solimus.enums.TreasuryEntryCategory.PAIEMENT_FACTURE));
+        return syndicWalletTransactionRepository.sumByBudgetItemId(item.getId())
+                .add(treasury == null ? BigDecimal.ZERO : treasury);
     }
 
     // Trouve le poste budgétaire à utiliser pour ce paiement :

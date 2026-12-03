@@ -1048,7 +1048,11 @@ public class PlanServiceImpl implements PlanService {
 
         // Abonnements suspendus : aucun renouvellement payant
         if (subscriptionPolicy != null) {
-            subscriptionPolicy.assertEnabled();
+            if (subscriberType == SubscriberType.PRESTATAIRE) {
+                subscriptionPolicy.assertProviderEnabled();
+            } else {
+                subscriptionPolicy.assertSyndicEnabled();
+            }
         }
 
         User currentAdmin = getCurrentAdmin();

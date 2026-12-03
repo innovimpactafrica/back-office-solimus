@@ -103,4 +103,8 @@ public class InterventionPaymentProof {
     // Référence du paiement enregistré à la validation (PAY-… acompte, SOL-… solde)
     @Column(name = "payment_reference", length = 30)
     private String paymentReference;
+
+    // Syndic payeur : compte de trésorerie d'où part le paiement (écriture enregistrée à la confirmation)
+    @Column(name = "treasury_account_id")
+    private Long treasuryAccountId;
 }

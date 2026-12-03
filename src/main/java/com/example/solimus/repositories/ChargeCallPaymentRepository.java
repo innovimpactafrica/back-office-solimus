@@ -133,6 +133,13 @@ public interface ChargeCallPaymentRepository extends JpaRepository<ChargeCallPay
             "AND p.status = 'COMPLETED'")
     BigDecimal sumByBudgetSyndicId(@Param("syndicId") Long syndicId);
 
+    // Paiements reçus sur les appels de charges d'une année donnée (année de l'appel, pas du paiement)
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM ChargeCallPayment p " +
+            "WHERE p.chargeCallItem.chargeCall.budget.syndic.id = :syndicId " +
+            "AND p.chargeCallItem.chargeCall.year = :year " +
+            "AND p.status = 'COMPLETED'")
+    BigDecimal sumByBudgetSyndicIdAndCallYear(@Param("syndicId") Long syndicId, @Param("year") Integer year);
+
     // Supprimer tous les paiements liés à un appel de charges
     @Modifying
     @Query("DELETE FROM ChargeCallPayment p WHERE p.chargeCallItem.chargeCall.id = :chargeCallId")

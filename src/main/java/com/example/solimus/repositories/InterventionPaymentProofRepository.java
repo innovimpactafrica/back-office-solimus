@@ -42,4 +42,27 @@ public interface InterventionPaymentProofRepository extends JpaRepository<Interv
                                                      Pageable pageable);
 
     long countByProviderIdAndStatus(Long providerId, ProofStatus status);
+
+    /** Export : preuves de paiement des travaux des résidences d'un syndic (déposées entre from et to). */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"interventionRequest", "interventionRequest.residence", "payer", "provider"})
+    @Query("SELECT p FROM InterventionPaymentProof p WHERE p.interventionRequest.residence.syndic.id = :syndicId "
+            + "AND (:residenceId IS NULL OR p.interventionRequest.residence.id = :residenceId) "
+            + "AND (:status IS NULL OR p.status = :status) "
+            + "AND p.submittedAt >= :from AND p.submittedAt < :to "
+            + "ORDER BY p.submittedAt DESC")
+    List<InterventionPaymentProof> findForSyndicExport(@Param("syndicId") Long syndicId, @Param("residenceId") Long residenceId,
+                                                       @Param("status") com.example.solimus.enums.ProofStatus status,
+                                                       @Param("from") java.time.LocalDateTime from,
+                                                       @Param("to") java.time.LocalDateTime to);
+
+    /** Export : preuves de paiement reçues par un prestataire (déposées entre from et to). */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"interventionRequest", "interventionRequest.residence", "payer", "provider"})
+    @Query("SELECT p FROM InterventionPaymentProof p WHERE p.provider.id = :providerId "
+            + "AND (:status IS NULL OR p.status = :status) "
+            + "AND p.submittedAt >= :from AND p.submittedAt < :to "
+            + "ORDER BY p.submittedAt DESC")
+    List<InterventionPaymentProof> findForProviderExport(@Param("providerId") Long providerId,
+                                                         @Param("status") com.example.solimus.enums.ProofStatus status,
+                                                         @Param("from") java.time.LocalDateTime from,
+                                                         @Param("to") java.time.LocalDateTime to);
 }

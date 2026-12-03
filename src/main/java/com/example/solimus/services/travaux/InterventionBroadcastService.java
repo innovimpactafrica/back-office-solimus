@@ -277,7 +277,7 @@ public class InterventionBroadcastService {
 
     private boolean hasActiveSubscription(User provider) {
         // Abonnements suspendus : tout prestataire de la bonne spécialité peut être notifié
-        if (!subscriptionPolicy.isEnabled()) return true;
+        if (!subscriptionPolicy.isProviderEnabled()) return true;
         return providerSubscriptionRepository.findFirstByProviderIdOrderByEndDateDesc(provider.getId())
                 .map(ProviderSubscription::isCurrentlyActive)
                 .orElse(false);
