@@ -61,6 +61,17 @@ public interface TreasuryEntryRepository extends JpaRepository<TreasuryEntry, Lo
                                   @Param("to") LocalDate to, @Param("type") TreasuryEntryCategory type,
                                   @Param("search") String search, Pageable pageable);
 
+    /** [Σ débits, Σ crédits, nombre d'écritures] sur une période, tous comptes du syndic (mêmes filtres que searchAll). */
+    @Query("SELECT COALESCE(SUM(e.debit), 0), COALESCE(SUM(e.credit), 0), COUNT(e) FROM TreasuryEntry e "
+            + "WHERE e.account.syndic.id = :syndicId "
+            + "AND (:accountId IS NULL OR e.account.id = :accountId) "
+            + "AND (:categoryId IS NULL OR e.account.category.id = :categoryId) "
+            + "AND (:residenceId IS NULL OR e.residence.id = :residenceId) "
+            + "AND e.entryDate >= :from AND e.entryDate <= :to")
+    List<Object[]> summarize(@Param("syndicId") Long syndicId, @Param("accountId") Long accountId,
+                             @Param("categoryId") Long categoryId, @Param("residenceId") Long residenceId,
+                             @Param("from") LocalDate from, @Param("to") LocalDate to);
+
     /** Écritures imputées aux postes d'un budget (pour l'export du budget). */
     @EntityGraph(attributePaths = {"account", "budgetItem"})
     @Query("SELECT e FROM TreasuryEntry e WHERE e.budgetItem.budget.id = :budgetId ORDER BY e.entryDate ASC, e.id ASC")

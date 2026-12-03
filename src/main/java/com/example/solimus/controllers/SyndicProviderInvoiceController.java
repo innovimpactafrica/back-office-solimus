@@ -63,6 +63,17 @@ public class SyndicProviderInvoiceController {
                 invoiceDate, dueDate, label, amount, residenceId, budgetItemId, document));
     }
 
+    @Operation(summary = "Prestataires de la plateforme (pour remplir providerId dans le formulaire de facture)",
+            description = "Prestataires actifs ; recherche sur nom, société, téléphone ou email. Fournisseur externe : supplierName.")
+    @GetMapping("/providers")
+    public ResponseEntity<org.springframework.data.domain.Page<com.example.solimus.dtos.syndic.accounting.ProviderOptionDTO>> providers(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long specialtyId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(invoiceService.searchProviders(search, specialtyId, page, size));
+    }
+
     @Operation(summary = "Détail d'une facture")
     @GetMapping("/{invoiceId}")
     public ResponseEntity<ProviderInvoiceDTO> get(@PathVariable Long invoiceId) {

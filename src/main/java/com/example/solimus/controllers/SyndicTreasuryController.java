@@ -230,6 +230,18 @@ public class SyndicTreasuryController {
                 type, search, page, size));
     }
 
+    @Operation(summary = "Entrées / sorties sur une période (défaut : mois en cours), calculées en base",
+            description = "totalIn = Σ débits, totalOut = Σ crédits, net, nombre d'écritures, solde actuel du périmètre.")
+    @GetMapping("/summary")
+    public ResponseEntity<com.example.solimus.dtos.syndic.accounting.TreasurySummaryDTO> summary(
+            @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long residenceId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(treasuryService.summary(accountId, categoryId, residenceId, from, to));
+    }
+
     @Operation(summary = "Exporter les transactions en Excel ou PDF (mêmes filtres que GET /entries)")
     @GetMapping("/entries/export")
     public ResponseEntity<byte[]> exportEntries(

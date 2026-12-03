@@ -55,6 +55,7 @@ public class ProviderInvoiceService {
     private final TreasuryService treasuryService;
     private final UserRepository userRepository;
     private final PaymentProofDocumentService documentService;
+    private final com.example.solimus.repositories.ProviderProfileRepository providerProfileRepository;
 
     @Transactional(readOnly = true)
     public ProviderInvoicePageDTO list(ProviderInvoiceStatus status, Long residenceId, String search, int page, int size) {
@@ -67,6 +68,25 @@ public class ProviderInvoiceService {
                                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE)))
                         .map(this::toDto))
                 .build();
+    }
+
+    /** Prestataires actifs de la plateforme, pour choisir providerId dans le formulaire de facture. */
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<com.example.solimus.dtos.syndic.accounting.ProviderOptionDTO> searchProviders(
+            String search, Long specialtyId, int page, int size) {
+        treasuryService.currentUser();
+        String pattern = search == null || search.isBlank() ? null : "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
+        return providerProfileRepository.searchActiveProviders(pattern, specialtyId,
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50)))
+                .map(pp -> com.example.solimus.dtos.syndic.accounting.ProviderOptionDTO.builder()
+                        .providerId(pp.getUser().getId())
+                        .fullName(TreasuryService.fullName(pp.getUser()))
+                        .companyName(pp.getCompanyName())
+                        .phone(pp.getUser().getPhone())
+                        .email(pp.getUser().getEmail())
+                        .specialtyId(pp.getSpecialty() != null ? pp.getSpecialty().getId() : null)
+                        .specialtyName(pp.getSpecialty() != null ? pp.getSpecialty().getName() : null)
+                        .build());
     }
 
     @Transactional(readOnly = true)

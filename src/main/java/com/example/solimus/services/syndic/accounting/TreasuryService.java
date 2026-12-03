@@ -616,6 +616,36 @@ public class TreasuryService {
     }
 
     // =========================================================================
+    // RÉCAPITULATIF ENTRÉES / SORTIES
+    // =========================================================================
+
+    /** Entrées / sorties sur une période (défaut : mois en cours), tous comptes ou filtrés. */
+    @Transactional(readOnly = true)
+    public com.example.solimus.dtos.syndic.accounting.TreasurySummaryDTO summary(Long accountId, Long categoryId,
+                                                                               Long residenceId, LocalDate from, LocalDate to) {
+        User syndic = currentUser();
+        if (residenceId != null) ownedResidence(syndic, residenceId);
+        if (accountId != null) ownedAccount(syndic, accountId);
+        LocalDate start = from != null ? from : LocalDate.now().withDayOfMonth(1);
+        LocalDate end = to != null ? to : LocalDate.now();
+        if (start.isAfter(end)) throw new BadRequestException("La date de début doit précéder la date de fin");
+        List<Object[]> rows = entryRepository.summarize(syndic.getId(), accountId, categoryId, residenceId, start, end);
+        Object[] r = rows.isEmpty() || rows.get(0) == null ? new Object[]{0, 0, 0L} : rows.get(0);
+        BigDecimal in = toBig(r[0]), out = toBig(r[1]);
+        BigDecimal balance = accountRepository.findBySyndicIdOrderByActiveDescNameAsc(syndic.getId()).stream()
+                .filter(TreasuryAccount::isActive)
+                .filter(a -> accountId == null || a.getId().equals(accountId))
+                .filter(a -> categoryId == null || (a.getCategory() != null && a.getCategory().getId().equals(categoryId)))
+                .filter(a -> residenceId == null || (a.getResidence() != null && a.getResidence().getId().equals(residenceId)))
+                .map(this::balanceOf).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return com.example.solimus.dtos.syndic.accounting.TreasurySummaryDTO.builder()
+                .from(start).to(end).totalIn(in).totalOut(out).net(in.subtract(out))
+                .entryCount(r[2] == null ? 0 : ((Number) r[2]).longValue())
+                .currentBalance(balance)
+                .build();
+    }
+
+    // =========================================================================
     // TOUTES LES TRANSACTIONS (tous comptes)
     // =========================================================================
 

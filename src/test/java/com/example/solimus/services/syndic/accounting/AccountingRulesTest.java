@@ -133,7 +133,7 @@ class AccountingRulesTest {
         item.setMontant(new BigDecimal("5000"));
         item.setBudget(budget);
         when(budgetItems.findById(7L)).thenReturn(Optional.of(item));
-        invoiceService = new ProviderInvoiceService(invoices, entries, treasury, users, docs);
+        invoiceService = new ProviderInvoiceService(invoices, entries, treasury, users, docs, mock(com.example.solimus.repositories.ProviderProfileRepository.class));
         accounting = new AccountingService(accountingQueries, invoices, treasury);
     }
 

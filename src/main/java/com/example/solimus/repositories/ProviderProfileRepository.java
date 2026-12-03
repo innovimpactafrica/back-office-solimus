@@ -25,5 +25,17 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
 
     // Nombre de prestataires ayant choisi cette spécialité — bloque sa suppression si > 0
     long countBySpecialtyId(Long specialtyId);
-}
 
+    /** Prestataires actifs (formulaire de facture du syndic), recherche sur nom, société, téléphone, email. */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "specialty"})
+    @org.springframework.data.jpa.repository.Query("SELECT pp FROM ProviderProfile pp JOIN pp.user u "
+            + "WHERE u.status = com.example.solimus.enums.UserStatus.ACTIVE "
+            + "AND (:specialtyId IS NULL OR pp.specialty.id = :specialtyId) "
+            + "AND (:search IS NULL OR LOWER(u.firstName) LIKE :search OR LOWER(u.lastName) LIKE :search "
+            + "     OR LOWER(pp.companyName) LIKE :search OR LOWER(u.phone) LIKE :search OR LOWER(u.email) LIKE :search) "
+            + "ORDER BY u.lastName, u.firstName")
+    org.springframework.data.domain.Page<ProviderProfile> searchActiveProviders(
+            @org.springframework.data.repository.query.Param("search") String search,
+            @org.springframework.data.repository.query.Param("specialtyId") Long specialtyId,
+            org.springframework.data.domain.Pageable pageable);
+}
