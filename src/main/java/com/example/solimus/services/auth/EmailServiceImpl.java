@@ -40,6 +40,38 @@ public class EmailServiceImpl implements EmailService {
 
 
     // =========================================================================
+    // ENVOI AVEC NOUVELLES TENTATIVES
+    // =========================================================================
+    private static final int MAX_SEND_ATTEMPTS = 3;
+
+    // Le serveur SMTP (OVH) refuse parfois ponctuellement une connexion ou une authentification
+    // ("Authentication failed", timeout TLS) alors que les identifiants sont bons : on réessaie
+    // 2 fois (après 5 s puis 10 s). Exécuté sur le pool "mail-" (@Async), sans bloquer de requête HTTP.
+    private void sendWithRetry(MimeMessage message) {
+        org.springframework.mail.MailException last = null;
+        for (int attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt++) {
+            try {
+                mailSender.send(message);
+                if (attempt > 1) log.info("Email envoyé à la tentative {}/{}", attempt, MAX_SEND_ATTEMPTS);
+                return;
+            } catch (org.springframework.mail.MailException e) {
+                last = e;
+                if (attempt < MAX_SEND_ATTEMPTS) {
+                    log.warn("Échec d'envoi email (tentative {}/{}) : {} — nouvel essai dans {} s",
+                            attempt, MAX_SEND_ATTEMPTS, e.getMessage(), attempt * 5);
+                    try {
+                        Thread.sleep(attempt * 5000L);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw e;
+                    }
+                }
+            }
+        }
+        throw last;
+    }
+
+    // =========================================================================
     // EMAIL GÉNÉRIQUE
     // =========================================================================
     @Override
@@ -51,7 +83,7 @@ public class EmailServiceImpl implements EmailService {
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(body != null ? body : "", false);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Email envoyé à: {} (sujet: {})", to, subject);
         } catch (Exception e) {
             log.error("Erreur envoi email à {}: {}", to, e.getMessage());
@@ -77,7 +109,7 @@ public class EmailServiceImpl implements EmailService {
             );
             
             helper.setText(body, false);
-            mailSender.send(message);
+            sendWithRetry(message);
 
             log.info("Code d'activation envoyé avec succès à: {}", email);
 
@@ -140,7 +172,7 @@ public class EmailServiceImpl implements EmailService {
             );
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Lien d'activation utilisateur envoyé avec succès à : {}", email);
 
         } catch (Exception e) {
@@ -167,7 +199,7 @@ public class EmailServiceImpl implements EmailService {
             );
             
             helper.setText(body, false);
-            mailSender.send(message);
+            sendWithRetry(message);
 
             log.info("Code de réinitialisation envoyé avec succès à: {}", email);
 
@@ -229,7 +261,7 @@ public class EmailServiceImpl implements EmailService {
                     safeName, safeApp, safeCode, safeLink, safeLink, safeApp);
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Code et lien de réinitialisation envoyés à : {}", email);
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi du code de réinitialisation à {} : {}", email, e.getMessage(), e);
@@ -280,7 +312,7 @@ public class EmailServiceImpl implements EmailService {
                     safeName, safeApp, safeLink, safeLink, safeApp);
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Lien de réinitialisation envoyé avec succès à : {}", email);
 
         } catch (Exception e) {
@@ -315,7 +347,7 @@ public class EmailServiceImpl implements EmailService {
                     "</div></body></html>";
 
             helper.setText(htmlBody, true);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Notification d'intervention envoyée à : {}", email);
 
         } catch (Exception e) {
@@ -347,7 +379,7 @@ public class EmailServiceImpl implements EmailService {
                     "</div></body></html>";
 
             helper.setText(htmlBody, true);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Notification de travaux partie commune envoyée au syndic : {}", email);
 
         } catch (Exception e) {
@@ -387,7 +419,7 @@ public class EmailServiceImpl implements EmailService {
                     "</div></body></html>";
 
             helper.setText(htmlBody, true);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Notification de signalement résolu envoyée à : {}", email);
 
         } catch (Exception e) {
@@ -435,7 +467,7 @@ public class EmailServiceImpl implements EmailService {
                     "</body></html>";
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Identifiants syndic envoyés avec succès à : {}", email);
 
         } catch (Exception e) {
@@ -480,7 +512,7 @@ public class EmailServiceImpl implements EmailService {
                     "</body></html>";
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Identifiants copropriétaire envoyés avec succès à : {}", email);
 
         } catch (Exception e) {
@@ -525,7 +557,7 @@ public class EmailServiceImpl implements EmailService {
                     "</body></html>";
 
             helper.setText(textBody, htmlBody);
-            mailSender.send(message);
+            sendWithRetry(message);
             log.info("Identifiants locataire envoyés avec succès à : {}", email);
 
         } catch (Exception e) {
