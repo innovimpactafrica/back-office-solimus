@@ -282,8 +282,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDTO> handleGenericException(Exception ex) {
         log.error("Internal Server Error: ", ex);
+        // Le détail technique (SQL, noms de tables, stack) reste dans les logs serveur : jamais renvoyé au client
         List<String> details = new ArrayList<>();
-        details.add(ex.getMessage());
+        details.add("Veuillez réessayer. Si le problème persiste, contactez le support (code : "
+                + ex.getClass().getSimpleName() + ").");
         ErrorResponseDTO error = new ErrorResponseDTO(
                 "Une erreur inattendue est survenue",
                 details,

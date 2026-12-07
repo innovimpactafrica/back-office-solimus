@@ -225,9 +225,10 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // ---------------------------------------------------------------------
-        // Code validé → on le supprime pour qu'il ne puisse pas être réutilisé
+        // Code validé → marqué "used" (non réutilisable) : il sert de preuve pour set-password,
+        // qui n'est accepté que dans les 15 minutes suivant cette validation
         // ---------------------------------------------------------------------
-        activationCodeService.deleteCodeByUser(user);
+        activationCodeService.markActivationCodeVerified(user, dto.getCode());
 
         log.info("Code OTP validé avec succès pour : {}", user.getEmail());
     }
@@ -246,12 +247,25 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
 
         // ---------------------------------------------------------------------
+        // Endpoint public : réservé à un prestataire en cours d'inscription qui vient de valider
+        // son code OTP (/verify-code). Sans ce contrôle, n'importe qui pourrait changer le mot de
+        // passe de n'importe quel compte à partir de son seul email.
+        // ---------------------------------------------------------------------
+        if (user.getRole().getName() != ERole.ROLE_PRESTATAIRE
+                || user.getStatus() != UserStatus.PENDING
+                || !activationCodeService.hasVerifiedActivationCode(user)) {
+            throw new BadRequestException(
+                    "Veuillez d'abord valider le code reçu par email avant de définir votre mot de passe.");
+        }
+
+        // ---------------------------------------------------------------------
         // On encode le mot de passe (jamais stocké en clair)
         // puis on active le compte → l'utilisateur peut maintenant se connecter
         // ---------------------------------------------------------------------
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
         userRepository.save(user);
+        activationCodeService.deleteCodeByUser(user);
 
         // Ce endpoint n'est atteint que par le flux d'auto-inscription (register() est réservé
         // aux prestataires) — c'est donc le seul moment légitime pour déclencher NEW_PROVIDER_REGISTERED
@@ -446,10 +460,10 @@ public class AuthServiceImpl implements AuthService {
             resetToken = activationCodeService.generateAndStoreResetCodeMobile(user);
             emailService.sendPasswordResetCode(user.getEmail(), resetToken, user.getFirstName());
         } else {
-            // Web (syndic, admin) : le code OTP (étapes 2 et 3 de l'API) ET le lien, dans le même email
-            String[] codeAndToken = activationCodeService.generateAndStoreResetCodeAndLinkToken(user);
-            resetToken = codeAndToken[0];
-            emailService.sendPasswordResetCodeAndLink(user.getEmail(), codeAndToken[0], codeAndToken[1], user.getFirstName());
+            // Web (syndic, admin) : le code OTP (étapes 2 et 3 de l'API) ET un lien vers la page de
+            // réinitialisation qui porte ce même code (un seul code par utilisateur en base)
+            resetToken = activationCodeService.generateAndStoreResetCodeMobile(user);
+            emailService.sendPasswordResetCodeAndLink(user.getEmail(), resetToken, user.getFirstName());
         }
 
         log.info("Processus de réinitialisation initié pour : {}", user.getEmail());
@@ -515,6 +529,12 @@ public class AuthServiceImpl implements AuthService {
         // + règle centralisée de complexité (min 8, majuscule, minuscule, chiffre, spécial)
         // ---------------------------------------------------------------------
         PasswordValidationUtil.validateWithConfirmation(dto.getNewPassword(), dto.getConfirmPassword());
+
+        // Seul un token UUID (lien email ou réponse de /verify-reset-code) est accepté ici : le code
+        // à 4 chiffres (même type PASSWORD_RESET) ne doit jamais permettre de sauter l'étape 2
+        if (dto.getToken() == null || dto.getToken().trim().length() < 32) {
+            throw new BadRequestException("Token de réinitialisation invalide ou déjà utilisé.");
+        }
 
         // ---------------------------------------------------------------------
         // Récupération et validation du token UUID de réinitialisation

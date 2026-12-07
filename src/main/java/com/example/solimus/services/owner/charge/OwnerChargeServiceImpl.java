@@ -470,7 +470,7 @@ public class OwnerChargeServiceImpl implements OwnerChargeService {
                 .dueDate(toLocalDate(row[8]))
                 .status(statusEnum.getLabel())
                 .statusCode(statusEnum.name())
-                .paymentBlocked(((Number) row[10]).intValue() == 1)
+                .paymentBlocked(toBoolean(row[10]))
                 .build();
     }
 
@@ -484,6 +484,13 @@ public class OwnerChargeServiceImpl implements OwnerChargeService {
                 .pendingCount(row[1] != null ? ((Number) row[1]).intValue() : 0)
                 .nextDueDate(toLocalDate(row[2]))
                 .build();
+    }
+
+    // Colonne booléenne native : PostgreSQL renvoie un Boolean, MySQL renvoyait 0 / 1 (Number)
+    private static boolean toBoolean(Object value) {
+        if (value instanceof Boolean b) return b;
+        if (value instanceof Number n) return n.intValue() == 1;
+        return value != null && "true".equalsIgnoreCase(value.toString());
     }
 
     // Convertit une colonne date native (renvoyée en java.sql.Date/Timestamp/LocalDateTime selon le

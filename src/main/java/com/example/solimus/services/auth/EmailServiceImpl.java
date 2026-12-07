@@ -15,6 +15,7 @@ import org.springframework.web.util.HtmlUtils;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@org.springframework.scheduling.annotation.Async(com.example.solimus.config.AsyncConfig.MAIL_EXECUTOR)
 public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
@@ -29,12 +30,12 @@ public class EmailServiceImpl implements EmailService {
     @Value("${mail.app.name:Solimus}")
     private String appName;
 
-    @Value("${app.frontend.activation-url:http://localhost:4200/create-password?token=}")
+    @Value("${app.frontend.activation-url:https://api.solimus.sn/reset-password.html?mode=activation&token=}")
     private String activationUrl;
 
     // URL de base de la page web de réinitialisation (le token est concaténé derrière).
     // Configureable via la propriété sans impacter le code : app.frontend.reset-password-url
-    @Value("${app.frontend.reset-password-url:http://localhost:4200/reset-password?token=}")
+    @Value("${app.frontend.reset-password-url:https://api.solimus.sn/reset-password.html?token=}")
     private String resetPasswordUrl;
 
 
@@ -179,7 +180,7 @@ public class EmailServiceImpl implements EmailService {
     // RÉINITIALISATION — LIEN WEB (admin, syndic, copropriétaire, locataire)
     // =========================================================================
     @Override
-    public void sendPasswordResetCodeAndLink(String email, String code, String token, String firstName) {
+    public void sendPasswordResetCodeAndLink(String email, String code, String firstName) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -187,7 +188,10 @@ public class EmailServiceImpl implements EmailService {
             helper.setTo(email);
             helper.setSubject("Code de réinitialisation de mot de passe - " + appName);
 
-            String resetLink = resetPasswordUrl + token;
+            // Page de réinitialisation (URL configurée sans son "?token=") + email + code
+            String page = resetPasswordUrl.contains("?") ? resetPasswordUrl.substring(0, resetPasswordUrl.indexOf('?')) : resetPasswordUrl;
+            String resetLink = page + "?email=" + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8)
+                    + "&code=" + java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8);
             String safeName = HtmlUtils.htmlEscape(firstName != null ? firstName : "");
             String safeApp = HtmlUtils.htmlEscape(appName);
             String safeCode = HtmlUtils.htmlEscape(code);

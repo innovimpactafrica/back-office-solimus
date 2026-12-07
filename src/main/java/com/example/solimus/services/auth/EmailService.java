@@ -29,8 +29,9 @@ public interface EmailService {
      */
     void sendPasswordResetLink(String email, String token, String firstName);
 
-    // Profils web : code OTP (parcours en 3 étapes de l'API) + lien de réinitialisation dans le même email
-    void sendPasswordResetCodeAndLink(String email, String code, String token, String firstName);
+    // Profils web : code OTP (parcours en 3 étapes de l'API) + lien vers la page de réinitialisation
+    // (reset-password.html?email=…&code=…) qui enchaîne elle-même la vérification du code
+    void sendPasswordResetCodeAndLink(String email, String code, String firstName);
 
     /**
      * Envoie un email libre (sujet + corps texte).

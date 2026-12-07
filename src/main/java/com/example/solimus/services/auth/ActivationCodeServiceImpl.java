@@ -97,20 +97,6 @@ public class ActivationCodeServiceImpl implements ActivationCodeService {
 
     @Override
     @Transactional
-    public String[] generateAndStoreResetCodeAndLinkToken(User user) {
-        activationCodeRepository.deleteByUserAndType(user, CodeType.PASSWORD_RESET);
-        activationCodeRepository.flush();
-        String code = generateActivationCodeMobile();
-        String token = UUID.randomUUID().toString();
-        // Deux entrées PASSWORD_RESET : la première consommée (code validé ou lien utilisé) invalide l'autre
-        saveCode(user, code, CodeType.PASSWORD_RESET, EXPIRATION_MINUTES);
-        saveCode(user, token, CodeType.PASSWORD_RESET, EXPIRATION_MINUTES);
-        log.info("Code OTP et lien de réinitialisation générés pour : {}", user.getEmail());
-        return new String[]{code, token};
-    }
-
-    @Override
-    @Transactional
     public String generateAndStoreResetCodeMobile(User user) {
         // Pour le reset mobile, on utilise un code à 4 chiffres
         activationCodeRepository.deleteByUserAndType(user, CodeType.PASSWORD_RESET);
@@ -167,6 +153,22 @@ public class ActivationCodeServiceImpl implements ActivationCodeService {
     }
 
     @Override
+    @Transactional
+    public void markActivationCodeVerified(User user, String code) {
+        activationCodeRepository.findByCodeAndUser(code, user).ifPresent(ac -> {
+            ac.setUsed(true);
+            ac.setExpiryDate(LocalDateTime.now().plusMinutes(EXPIRATION_MINUTES));
+            activationCodeRepository.save(ac);
+        });
+    }
+
+    @Override
+    public boolean hasVerifiedActivationCode(User user) {
+        return activationCodeRepository.existsByUserAndTypeInAndUsedTrueAndExpiryDateAfter(
+                user, java.util.List.of(CodeType.ACTIVATION, CodeType.ACCOUNT_ACTIVATION), LocalDateTime.now());
+    }
+
+    @Override
     public long getRemainingCooldownSecond(User user, CodeType type) {
         try {
             // 1. Récupérer le dernier code envoyé pour cet utilisateur et ce type
@@ -219,6 +221,11 @@ public class ActivationCodeServiceImpl implements ActivationCodeService {
     // ============================================================================
 
     private void saveCode(User user, String code, CodeType type, int expirationMinutes) {
+        // activation_codes.user_id est UNIQUE en base (@OneToOne) : un seul code actif par utilisateur.
+        // Le nouveau code remplace donc tout code restant, quel que soit son type (OTP admin, activation…),
+        // sinon l'insertion échoue avec une violation de contrainte (erreur 500).
+        activationCodeRepository.deleteByUser(user);
+        activationCodeRepository.flush();
         ActivationCode activationCode = new ActivationCode();
         activationCode.setUser(user);
         activationCode.setCode(code);

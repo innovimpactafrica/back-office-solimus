@@ -15,6 +15,8 @@ public interface ActivationCodeRepository extends JpaRepository<ActivationCode, 
     Optional<ActivationCode> findByUserAndType(User user, CodeType type);
     Optional<ActivationCode> findTopByUserAndTypeOrderByCreatedAtDesc(User user, CodeType type);
     void deleteByUserAndType(User user, CodeType type);
+    boolean existsByUserAndTypeInAndUsedTrueAndExpiryDateAfter(User user, java.util.Collection<CodeType> types,
+                                                               java.time.LocalDateTime now);
     void deleteByUser(User user);
     void deleteByExpiryDateBefore(java.time.LocalDateTime expiryDate);
 }

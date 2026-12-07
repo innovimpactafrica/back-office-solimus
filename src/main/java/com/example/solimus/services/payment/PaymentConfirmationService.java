@@ -259,6 +259,16 @@ public class PaymentConfirmationService {
                         ));
                     }
 
+                    // Abonnement déjà actif (activé par l'admin, ou par un autre paiement) : une notification d'échec
+                    // arrivée après coup ne doit jamais le désactiver
+                    if (!succes && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+                        log.warn("Échec de paiement {} ignoré : l'abonnement est déjà actif", ref);
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                                "success", true,
+                                "message", "Abonnement déjà actif : échec de paiement ignoré"
+                        ));
+                    }
+
                     if (!succes) {
                         // Le paiement a échoué côté TouchPay → on met à échec cette tentative
                         subscription.setStatus(SubscriptionStatus.FAILED);
@@ -336,6 +346,16 @@ public class PaymentConfirmationService {
                         return ResponseEntity.ok(Map.<String, Object>of(
                                 "success", true,
                                 "message", "Abonnement déjà activé"
+                        ));
+                    }
+
+                    // Abonnement déjà actif (activé par l'admin, ou par un autre paiement) : une notification d'échec
+                    // arrivée après coup ne doit jamais le désactiver
+                    if (!succes && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+                        log.warn("Échec de paiement {} ignoré : l'abonnement est déjà actif", ref);
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                                "success", true,
+                                "message", "Abonnement déjà actif : échec de paiement ignoré"
                         ));
                     }
 
@@ -456,6 +476,16 @@ public class PaymentConfirmationService {
                         ));
                     }
 
+                    // Abonnement déjà actif (activé par l'admin, ou par un autre paiement) : une notification d'échec
+                    // arrivée après coup ne doit jamais le désactiver
+                    if (!succes && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+                        log.warn("Échec de paiement {} ignoré : l'abonnement est déjà actif", ref);
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                                "success", true,
+                                "message", "Abonnement déjà actif : échec de paiement ignoré"
+                        ));
+                    }
+
                     if (!succes) {
                         // Le paiement a échoué → la nouvelle formule n'est jamais activée,
                         // l'abonnement en cours du syndic (s'il y en a un) n'est pas touché
@@ -547,6 +577,16 @@ public class PaymentConfirmationService {
                         return ResponseEntity.ok(Map.<String, Object>of(
                                 "success", true,
                                 "message", "Renouvellement déjà confirmé"
+                        ));
+                    }
+
+                    // Abonnement déjà actif (activé par l'admin, ou par un autre paiement) : une notification d'échec
+                    // arrivée après coup ne doit jamais le désactiver
+                    if (!succes && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+                        log.warn("Échec de paiement {} ignoré : l'abonnement est déjà actif", ref);
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                                "success", true,
+                                "message", "Abonnement déjà actif : échec de paiement ignoré"
                         ));
                     }
 
@@ -648,6 +688,16 @@ public class PaymentConfirmationService {
                                 "message", "Renouvellement déjà confirmé"
                         ));
                     }
+                    // Abonnement déjà actif (activé par l'admin, ou par un autre paiement) : une notification d'échec
+                    // arrivée après coup ne doit jamais le désactiver
+                    if (!succes && subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+                        log.warn("Échec de paiement {} ignoré : l'abonnement est déjà actif", ref);
+                        return ResponseEntity.ok(Map.<String, Object>of(
+                                "success", true,
+                                "message", "Abonnement déjà actif : échec de paiement ignoré"
+                        ));
+                    }
+
                     if (!succes) {
                         subscription.setStatus(SubscriptionStatus.FAILED);
                         subscription.setPaymentStatus(PaymentStatus.FAILED);

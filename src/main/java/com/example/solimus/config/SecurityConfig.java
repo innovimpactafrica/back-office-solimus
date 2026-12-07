@@ -49,7 +49,7 @@ public class SecurityConfig {
                         // Référentiels publics en lecture seule (inscription mobile) : GET uniquement
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers("/api/payments/bridge/**", "/api/payments/intouch/**").permitAll()
-                        .requestMatchers("/touchpay-bridge.html").permitAll()
+                        .requestMatchers("/touchpay-bridge.html", "/reset-password.html").permitAll()
                         .requestMatchers("/api/files/**", "/uploads/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Sondes Docker / Swarm (liveness, readiness) et info : publiques, détails masqués
