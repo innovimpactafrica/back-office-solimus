@@ -689,7 +689,10 @@ public class SyndicOwnerServiceImpl implements SyndicOwnerService {
         }
                                
         // Envoi des identifiants de connexion par email (mot de passe temporaire, comme pour le syndic)
-        emailService.sendCoOwnerAccountCreated(saved.getEmail(), temporaryPassword, saved.getFirstName());
+        String coOwnerEmail = saved.getEmail();
+        String coOwnerFirstName = saved.getFirstName();
+        com.example.solimus.utils.AfterCommit.run(() ->
+                emailService.sendCoOwnerAccountCreated(coOwnerEmail, temporaryPassword, coOwnerFirstName));
         
         //Retourne l'email et le nombre de biens affectés en parcourant les assignements  et pour chaque assignement on retourne le nombre de biens affectés puis on somme sinon on met 0
         log.info("Copropriétaire créé : {} — {} bien(s) affecté(s)",

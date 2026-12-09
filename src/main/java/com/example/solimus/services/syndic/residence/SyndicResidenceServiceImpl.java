@@ -1074,7 +1074,10 @@ public class SyndicResidenceServiceImpl implements SyndicResidenceService {
         Property savedProperty = propertyRepository.save(property);
 
         // Envoie les identifiants de connexion par email (mot de passe temporaire)
-        emailService.sendTenantAccountCreated(savedTenant.getEmail(), temporaryPassword, savedTenant.getFirstName());
+        String tenantEmail = savedTenant.getEmail();
+        String tenantFirstName = savedTenant.getFirstName();
+        com.example.solimus.utils.AfterCommit.run(() ->
+                emailService.sendTenantAccountCreated(tenantEmail, temporaryPassword, tenantFirstName));
 
         // Notifie le propriétaire qu'un locataire a été ajouté à son bien (double canal : push + email)
         String ownerNotificationMessage = firstName + " " + lastName

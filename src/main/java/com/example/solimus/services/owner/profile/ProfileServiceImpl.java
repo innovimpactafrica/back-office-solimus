@@ -90,7 +90,7 @@ public class ProfileServiceImpl implements ProfileService{
         // Encoder et définir le nouveau mot de passe
         currentUser.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         userRepository.save(currentUser);
-        log.info("Mot de passe changé pour le copropriétaire : {}", currentUser.getEmail());
+        log.info("Mot de passe changé pour : {}", currentUser.getEmail());
     }
 
     private User getCurrentUser() {

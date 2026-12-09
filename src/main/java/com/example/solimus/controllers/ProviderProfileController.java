@@ -34,6 +34,22 @@ public class ProviderProfileController {
 
     private final ProviderService providerService;
     private final ProviderProfileService providerProfileService;
+    // Changement de mot de passe de l'utilisateur connecté (même logique que copropriétaire)
+    private final com.example.solimus.services.owner.profile.ProfileService accountPasswordService;
+
+    @Operation(summary = "Changer mon mot de passe",
+            description = "À utiliser après la première connexion avec le mot de passe provisoire reçu par email.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Mot de passe changé avec succès"),
+            @ApiResponse(responseCode = "400", description = "Mot de passe actuel incorrect, ou nouveau mot de passe invalide / confirmation différente",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping("/change-password")
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody com.example.solimus.dtos.syndic.settings.ChangePasswordDTO dto) {
+        accountPasswordService.changePassword(dto);
+        return ResponseEntity.noContent().build();
+    }
 
     // ============================================================
     // PROFIL

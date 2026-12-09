@@ -107,8 +107,21 @@ public class EmailServiceImpl implements EmailService {
                 "Bonjour %s,%n%nVotre code de vérification %s est : %s%n%nCe code expire dans 15 minutes.%n%nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.%n%nL'équipe %s",
                 firstName != null ? firstName : "", appName, code, appName
             );
-            
-            helper.setText(body, false);
+
+            // Même présentation que les autres emails (texte + HTML) : le code est mis en évidence
+            String safeName = HtmlUtils.htmlEscape(firstName != null ? firstName : "");
+            String safeApp = HtmlUtils.htmlEscape(appName);
+            String safeCode = HtmlUtils.htmlEscape(code);
+            String htmlBody = "<html><body style=\"font-family:sans-serif;font-size:15px;line-height:1.6;color:#333;\">" +
+                    "<p>Bonjour <strong>" + safeName + "</strong>,</p>" +
+                    "<p>Votre code de vérification <strong>" + safeApp + "</strong> est :</p>" +
+                    "<p style=\"font-size:30px;font-weight:700;letter-spacing:8px;margin:18px 0;color:#1a56db;\">" + safeCode + "</p>" +
+                    "<p>Ce code expire dans <strong>15 minutes</strong>.</p>" +
+                    "<p style=\"font-size:13px;color:#666;\">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>" +
+                    "<p>Cordialement,<br>L'équipe <strong>" + safeApp + "</strong></p>" +
+                    "</body></html>";
+
+            helper.setText(body, htmlBody);
             sendWithRetry(message);
 
             log.info("Code d'activation envoyé avec succès à: {}", email);
