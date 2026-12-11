@@ -183,7 +183,7 @@ class OwnerTravauxPaymentFlowTest {
                 new com.example.solimus.services.platform.TravauxCommissionService(
                         mock(com.example.solimus.repositories.SyndicFinancialSettingsRepository.class),
                         mock(com.example.solimus.repositories.PlatformWalletTransactionRepository.class),
-                        walletRepo, ledger, BigDecimal.ZERO, true));
+                        walletRepo, ledger, BigDecimal.ZERO, true, com.example.solimus.services.provider.wallet.WalletSettingsTestSupport.withCommissionRate(BigDecimal.ZERO)));
         ReflectionTestUtils.setField(confirmation, "notificationService", mock(NotificationService.class));
         ReflectionTestUtils.setField(confirmation, "activityLogRepository", mock(ActivityLogRepository.class));
         ReflectionTestUtils.setField(confirmation, "statusRecalculationService", mock(StatusRecalculationService.class));

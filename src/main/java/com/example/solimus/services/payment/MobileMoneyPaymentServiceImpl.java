@@ -117,6 +117,9 @@ public class MobileMoneyPaymentServiceImpl implements MobileMoneyPaymentService 
     // Création d'un syndic par l'admin (SYN-) : retour direct sur la liste des syndics
     @Value("${GUTOUCH_ADMIN_SYNDIC_CREATED_RETURN_URL:https://bo.solimus.sn/syndics}")
     private String adminSyndicCreatedReturnUrl;
+    // Recharge du wallet prestataire en ligne (référence RCW-)
+    private final com.example.solimus.services.provider.wallet.ProviderWalletRechargeService walletRechargeService;
+
     // Clé de signature des liens de retour (HMAC) — réutilise le secret JWT déjà configuré
     @Value("${jwt.secret}")
     private String signingKey;
@@ -131,7 +134,9 @@ public class MobileMoneyPaymentServiceImpl implements MobileMoneyPaymentService 
                                          MobileMoneyTransactionRepository transactionRepository,
                                          PaymentChannelPolicy paymentChannelPolicy,
                                          PlatformTransactionManager transactionManager,
-                                         @Value("${GUTOUCH_READ_TIMEOUT_MS:60000}") int readTimeoutMs) {
+                                         @Value("${GUTOUCH_READ_TIMEOUT_MS:60000}") int readTimeoutMs,
+                                         com.example.solimus.services.provider.wallet.ProviderWalletRechargeService walletRechargeService) {
+        this.walletRechargeService = walletRechargeService;
         this.syndicSubscriptionRepository = syndicSubscriptionRepository;
         this.providerSubscriptionRepository = providerSubscriptionRepository;
         this.chargeCallPaymentRepository = chargeCallPaymentRepository;
@@ -559,6 +564,11 @@ public class MobileMoneyPaymentServiceImpl implements MobileMoneyPaymentService 
                         return payable(reference, p.getAmount(), p.getPaymentInitiator());
                     })
                     .orElseThrow(() -> new ResourceNotFoundException("Paiement de travaux introuvable pour " + reference));
+            case "RCW-" -> {
+                // Recharge du wallet prestataire : le prestataire paie, le montant est celui de la recharge
+                var recharge = walletRechargeService.getPendingOnline(reference);
+                yield payable(reference, recharge.getAmount(), recharge.getProvider());
+            }
             default -> throw new BadRequestException("Type de référence non supporté : " + reference);
         };
     }

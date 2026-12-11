@@ -84,13 +84,17 @@ public interface PaymentRepository extends JpaRepository<PaymentProvider, Long> 
             "  FROM withdrawal_requests w " +
             "  WHERE w.provider_id = :providerId " +
             "  UNION ALL " +
-            // Recharges du compte (preuve envoyée ou crédit direct de l'admin)
+            // Recharges du compte (Wave / Orange Money en ligne, preuve envoyée ou crédit direct de l'admin)
             "  SELECT " +
-            "    CAST(CONCAT('Recharge du compte ', COALESCE(rc.reference, '')) AS VARCHAR) AS label, " +
+            "    CAST(CASE WHEN rc.origin = 'PAIEMENT_EN_LIGNE' THEN CONCAT('Recharge ', " +
+            "           CASE WHEN rc.payment_method = 'ORANGE_MONEY' THEN 'Orange Money' ELSE 'Wave' END, ' ', COALESCE(rc.reference, '')) " +
+            "         ELSE CONCAT('Recharge du compte ', COALESCE(rc.reference, '')) END AS VARCHAR) AS label, " +
             "    rc.amount AS amount, " +
             "    CAST('ENTREE' AS VARCHAR) AS type, " +
             "    CAST(CASE WHEN rc.status = 'VALIDATED' THEN 'Reçu' " +
+            "         WHEN rc.status = 'REJECTED' AND rc.origin = 'PAIEMENT_EN_LIGNE' THEN 'Non abouti' " +
             "         WHEN rc.status = 'REJECTED' THEN 'Refusé' " +
+            "         WHEN rc.origin = 'PAIEMENT_EN_LIGNE' THEN 'Paiement en cours' " +
             "         ELSE 'En attente' END AS VARCHAR) AS status, " +
             "    rc.submitted_at AS transaction_date " +
             "  FROM provider_wallet_recharges rc " +

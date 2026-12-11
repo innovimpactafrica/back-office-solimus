@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 
 /**
  * Règle d'accès aux demandes de travaux : seul un prestataire dont le solde de wallet est
- * STRICTEMENT supérieur au seuil (1000 FCFA par défaut, {@code PROVIDER_MIN_WALLET_BALANCE}) voit
+ * STRICTEMENT supérieur au seuil (réglé par l'admin, 1000 FCFA par défaut) voit
  * les demandes, est inclus dans leur diffusion et peut envoyer un devis. Ses travaux déjà attribués
  * restent accessibles quel que soit son solde.
  */
@@ -22,25 +22,27 @@ import java.math.BigDecimal;
 public class ProviderEligibilityService {
 
     private final WalletBalanceService walletBalanceService;
-    private final BigDecimal minimumBalanceExclusive;
+    // Seuil réglé par l'admin (GET/PUT /api/admin/wallet/provider-settings)
+    private final com.example.solimus.services.provider.wallet.ProviderWalletSettingsService walletSettings;
 
     public ProviderEligibilityService(WalletBalanceService walletBalanceService,
-                                      @Value("${app.provider.min-wallet-balance:1000}") BigDecimal minimumBalanceExclusive) {
+                                      com.example.solimus.services.provider.wallet.ProviderWalletSettingsService walletSettings) {
         this.walletBalanceService = walletBalanceService;
-        this.minimumBalanceExclusive = minimumBalanceExclusive;
+        this.walletSettings = walletSettings;
     }
 
     public BigDecimal getMinimumBalanceExclusive() {
-        return minimumBalanceExclusive;
+        return walletSettings.current().minWalletBalance();
     }
 
     @Transactional(readOnly = true)
     public boolean isEligible(Long providerId) {
-        return balanceOf(providerId).compareTo(minimumBalanceExclusive) > 0;
+        return balanceOf(providerId).compareTo(getMinimumBalanceExclusive()) > 0;
     }
 
     @Transactional(readOnly = true)
     public ProviderEligibilityDTO getEligibility(User provider) {
+        BigDecimal minimumBalanceExclusive = getMinimumBalanceExclusive();
         BigDecimal balance = balanceOf(provider.getId());
         boolean eligible = balance.compareTo(minimumBalanceExclusive) > 0;
         // Solde en FCFA (sans centimes) : il faut au moins seuil + 1

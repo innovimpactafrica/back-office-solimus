@@ -69,6 +69,8 @@ public class PaymentConfirmationService {
     private final PropertyRepository propertyRepository;
     private final StatusRecalculationService statusRecalculationService;
     private final UserRepository userRepository;
+    // Recharge du wallet prestataire en ligne (RCW-)
+    private final com.example.solimus.services.provider.wallet.ProviderWalletRechargeService walletRechargeService;
 
     // Formateur de date pour les emails de confirmation (ex: "01 Janvier 2026")
     private static final DateTimeFormatter DATE_FORMATTER =
@@ -119,6 +121,11 @@ public class PaymentConfirmationService {
         if (ref.startsWith("ECP-")) {
             // Paiement charge exceptionnelle copropriétaire
             return handleExceptionalChargePaymentCallback(ref, succes);
+        }
+
+        if (ref.startsWith("RCW-")) {
+            // Recharge du wallet prestataire (Wave / Orange Money) : crédit du wallet à la confirmation
+            return ResponseEntity.ok(walletRechargeService.confirmOnlinePayment(ref, succes));
         }
 
         // Référence non reconnue

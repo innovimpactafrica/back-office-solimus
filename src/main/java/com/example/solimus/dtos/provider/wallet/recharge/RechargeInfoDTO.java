@@ -27,4 +27,9 @@ public class RechargeInfoDTO {
     @Schema(description = "Recharges en attente de validation par Solimus")
     private long pendingCount;
     private int maxPendingRecharges;
+    // Moyens de recharge ouverts par l'admin
+    private boolean onlineRechargeEnabled;
+    private boolean waveEnabled;
+    private boolean orangeMoneyEnabled;
+    private boolean proofRechargeEnabled;
 }

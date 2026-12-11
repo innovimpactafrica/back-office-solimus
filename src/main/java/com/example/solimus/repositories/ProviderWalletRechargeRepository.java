@@ -32,9 +32,10 @@ public interface ProviderWalletRechargeRepository extends JpaRepository<Provider
 
     @EntityGraph(attributePaths = {"provider", "reviewedBy"})
     @Query("SELECT r FROM ProviderWalletRecharge r WHERE (:status IS NULL OR r.status = :status) "
-            + "AND (:search IS NULL OR LOWER(r.reference) LIKE :search OR LOWER(r.provider.email) LIKE :search "
-            + "OR LOWER(r.provider.phone) LIKE :search "
-            + "OR LOWER(CONCAT(r.provider.firstName, ' ', r.provider.lastName)) LIKE :search) "
+            + "AND (CAST(:search AS String) IS NULL OR LOWER(r.reference) LIKE CAST(:search AS String) "
+            + "OR LOWER(r.provider.email) LIKE CAST(:search AS String) "
+            + "OR LOWER(r.provider.phone) LIKE CAST(:search AS String) "
+            + "OR LOWER(CONCAT(r.provider.firstName, ' ', r.provider.lastName)) LIKE CAST(:search AS String)) "
             + "ORDER BY r.submittedAt DESC, r.id DESC")
     Page<ProviderWalletRecharge> searchForAdmin(@Param("status") ProofStatus status, @Param("search") String search,
                                                 Pageable pageable);
@@ -42,4 +43,22 @@ public interface ProviderWalletRechargeRepository extends JpaRepository<Provider
     long countByStatus(ProofStatus status);
 
     long countByProviderIdAndStatus(Long providerId, ProofStatus status);
+
+    // Compteurs « à valider par l'admin » : une recharge payée en ligne se confirme seule (exclue)
+    long countByStatusAndOriginNot(ProofStatus status, com.example.solimus.enums.RechargeOrigin origin);
+
+    long countByProviderIdAndStatusAndOriginNot(Long providerId, ProofStatus status,
+                                                 com.example.solimus.enums.RechargeOrigin origin);
+
+    // Recharge en ligne (référence RCW-) : lecture et verrou pour la confirmation GU
+    @EntityGraph(attributePaths = {"provider"})
+    Optional<ProviderWalletRecharge> findByReference(String reference);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM ProviderWalletRecharge r WHERE r.reference = :reference")
+    Optional<ProviderWalletRecharge> findByReferenceForUpdate(@Param("reference") String reference);
+
+    // Recharges en ligne restées sans confirmation (abandonnées) au-delà de la fenêtre de réconciliation GU
+    java.util.List<ProviderWalletRecharge> findByOriginAndStatusAndSubmittedAtBefore(
+            com.example.solimus.enums.RechargeOrigin origin, ProofStatus status, java.time.LocalDateTime before);
 }

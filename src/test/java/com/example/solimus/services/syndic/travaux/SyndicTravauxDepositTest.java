@@ -70,7 +70,8 @@ class SyndicTravauxDepositTest {
                 new com.example.solimus.services.platform.TravauxCommissionService(
                         org.mockito.Mockito.mock(com.example.solimus.repositories.SyndicFinancialSettingsRepository.class),
                         org.mockito.Mockito.mock(com.example.solimus.repositories.PlatformWalletTransactionRepository.class),
-                        providerWalletRepository, providerWalletTransactionRepository, java.math.BigDecimal.ZERO, true));
+                        providerWalletRepository, providerWalletTransactionRepository, java.math.BigDecimal.ZERO, true,
+                        com.example.solimus.services.provider.wallet.WalletSettingsTestSupport.withCommissionRate(java.math.BigDecimal.ZERO)));
         syndic = new User();
         syndic.setId(65L);
         syndic.setEmail("syndic@example.test");

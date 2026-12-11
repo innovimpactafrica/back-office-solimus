@@ -17,7 +17,8 @@ import static org.mockito.Mockito.when;
 class ProviderEligibilityServiceTest {
 
     private final WalletBalanceService wallet = mock(WalletBalanceService.class);
-    private final ProviderEligibilityService service = new ProviderEligibilityService(wallet, new BigDecimal("1000"));
+    private final ProviderEligibilityService service = new ProviderEligibilityService(wallet,
+            com.example.solimus.services.provider.wallet.WalletSettingsTestSupport.withMinWalletBalance(new BigDecimal("1000")));
 
     @Test
     void exactlyOneThousandIsNotEnough() {

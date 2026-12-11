@@ -143,7 +143,8 @@ class MobileMoneyPaymentServiceImplTest {
                 mock(ProviderSubscriptionRepository.class), mock(ChargeCallPaymentRepository.class),
                 mock(ExceptionalCallPaymentRepository.class), mock(PaymentRepository.class),
                 userRepository, confirmation, trackingRepo,
-                new PaymentChannelPolicy(true, true), tm, 30_000);
+                new PaymentChannelPolicy(true, true), tm, 30_000,
+                mock(com.example.solimus.services.provider.wallet.ProviderWalletRechargeService.class));
         ReflectionTestUtils.setField(service, "apiBaseUrl", "http://127.0.0.1:" + gu.getAddress().getPort() + "/v1");
         ReflectionTestUtils.setField(service, "agencyCode", "AGENCE_TEST");
         ReflectionTestUtils.setField(service, "loginAgent", "login_test");

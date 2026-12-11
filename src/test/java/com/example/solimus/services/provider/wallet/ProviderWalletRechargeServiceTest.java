@@ -78,7 +78,7 @@ class ProviderWalletRechargeServiceTest {
                 new PaymentProofDocumentService.StoredDocument("payment-proofs/x.pdf", "recu.pdf", "application/pdf"));
         service = new ProviderWalletRechargeService(rechargeRepository, walletRepository, ledger, userRepository,
                 documentService, mock(NotificationService.class), mock(ProviderEligibilityService.class),
-                mock(WalletBalanceService.class), new BigDecimal("500"), new BigDecimal("5000000"), 3, "Wave Solimus");
+                mock(WalletBalanceService.class), WalletSettingsTestSupport.withCommissionRate(BigDecimal.ZERO));
     }
 
     @AfterEach
@@ -129,7 +129,8 @@ class ProviderWalletRechargeServiceTest {
         assertThatThrownBy(() -> service.submit(new BigDecimal("1000.50"), null, null, "Wave", file))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("entier");
 
-        when(rechargeRepository.countByProviderIdAndStatus(9L, ProofStatus.PENDING_VALIDATION)).thenReturn(3L);
+        when(rechargeRepository.countByProviderIdAndStatusAndOriginNot(9L, ProofStatus.PENDING_VALIDATION,
+                com.example.solimus.enums.RechargeOrigin.PAIEMENT_EN_LIGNE)).thenReturn(3L);
         assertThatThrownBy(() -> service.submit(new BigDecimal("5000"), null, null, "Wave", file))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("en attente");
     }

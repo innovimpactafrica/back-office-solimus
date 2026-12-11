@@ -64,12 +64,12 @@ class TravauxCommissionServiceTest {
         when(walletRepository.findByProviderId(9L)).thenReturn(Optional.of(wallet));
     }
 
-    private TravauxCommissionService service(String syndicRate, String defaultRate, boolean enabled) {
-        SyndicFinancialSettings settings = new SyndicFinancialSettings();
-        settings.setTravauxCommissionRate(syndicRate == null ? null : new BigDecimal(syndicRate));
-        when(settingsRepository.findBySyndicId(65L)).thenReturn(Optional.of(settings));
+    // adminRate : taux réglé par l'admin (réglages du wallet prestataire) ; null = taux par défaut de la configuration
+    private TravauxCommissionService service(String adminRate, String defaultRate, boolean enabled) {
+        BigDecimal rate = new BigDecimal(adminRate != null ? adminRate : defaultRate);
         return new TravauxCommissionService(settingsRepository, platformRepository, walletRepository, ledger,
-                new BigDecimal(defaultRate), enabled);
+                new BigDecimal(defaultRate), enabled,
+                com.example.solimus.services.provider.wallet.WalletSettingsTestSupport.withCommissionRate(rate));
     }
 
     private void balance(String amount) {
@@ -128,7 +128,7 @@ class TravauxCommissionServiceTest {
     }
 
     @Test
-    void usesThePlatformDefaultWhenTheSyndicHasNoRate_andRoundsToTheFranc() {
+    void usesThePlatformDefaultWhenTheAdminHasNoRate_andRoundsToTheFranc() {
         TravauxCommissionService.Split split = service(null, "2.5", true).split(request, new BigDecimal("1001"));
 
         assertThat(split.rate()).isEqualByComparingTo("2.5");

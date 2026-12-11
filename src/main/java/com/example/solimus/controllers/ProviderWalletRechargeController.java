@@ -26,10 +26,40 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('ROLE_PRESTATAIRE')")
 @Tag(name = "Prestataire - Recharge du compte",
-        description = "Recharger son wallet : payer Solimus hors application, envoyer la preuve, Solimus valide et crédite.")
+        description = "Recharger son wallet : par Wave / Orange Money (crédit automatique dès le paiement confirmé), "
+                + "ou en payant hors application puis en envoyant la preuve (Solimus valide et crédite).")
 public class ProviderWalletRechargeController {
 
     private final ProviderWalletRechargeService rechargeService;
+    private final com.example.solimus.services.payment.MobileMoneyPaymentService mobileMoneyPaymentService;
+
+    @Operation(summary = "Recharger mon wallet avec Wave ou Orange Money",
+            description = "Paiement direct via TouchPay GU. Wave : ouvrir payment_url de la réponse. Orange Money : valider la "
+                    + "demande reçue sur le téléphone. Dès que le paiement est confirmé, le montant payé est crédité sur le wallet "
+                    + "(automatique, sans validation de l'admin). Suivi : GET /api/provider/wallet/recharges (statut de la référence RCW-…). "
+                    + "Moyens ouverts et montants min / max : GET /api/provider/wallet/recharges/info.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Paiement lancé (reference RCW-…, payment_url pour Wave)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Montant hors limites, moyen fermé par l'admin ou numéro invalide"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "502", description = "Wave / Orange Money a refusé ou n'a pas répondu (rien n'est crédité)")
+    })
+    @PostMapping("/mobile-money")
+    public ResponseEntity<com.example.solimus.dtos.payment.MobileMoneyPaymentResponseDTO> rechargeWithMobileMoney(
+            @Parameter(description = "WAVE ou ORANGE_MONEY", required = true)
+            @RequestParam com.example.solimus.enums.MobileMoneyOperator operator,
+            @Parameter(description = "Numéro Wave / Orange Money à débiter (9 chiffres) — défaut : téléphone du profil")
+            @RequestParam(required = false) String phoneNumber,
+            @jakarta.validation.Valid @RequestBody com.example.solimus.dtos.payment.MobileMoneyWalletRechargeDTO body) {
+        // Contrôles avant de créer la tentative : service configuré, numéro et URLs de retour valides
+        mobileMoneyPaymentService.preflight(phoneNumber, body.getReturnUrl(), body.getCancelUrl());
+        OffPlatformPaymentMethod method = operator == com.example.solimus.enums.MobileMoneyOperator.WAVE
+                ? OffPlatformPaymentMethod.WAVE : OffPlatformPaymentMethod.ORANGE_MONEY;
+        String reference = rechargeService.createOnlineRecharge(body.getAmount(), method).getReference();
+        var request = com.example.solimus.dtos.payment.MobileMoneyPaymentRequestDTO.builder().phoneNumber(phoneNumber).build();
+        request.setReturnUrl(body.getReturnUrl());
+        request.setCancelUrl(body.getCancelUrl());
+        return ResponseEntity.ok(mobileMoneyPaymentService.initiatePayment(reference, operator, request));
+    }
 
     @Operation(summary = "Écran de recharge : solde, montant manquant pour voir les demandes, instructions de paiement")
     @GetMapping("/info")

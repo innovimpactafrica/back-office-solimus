@@ -40,6 +40,8 @@ public class SyndicSettingsServiceImpl implements SyndicSettingsService {
     @org.springframework.beans.factory.annotation.Value("${app.travaux.commission.default-rate:0}")
     private BigDecimal defaultTravauxCommissionRate = BigDecimal.ZERO;
 
+    // Taux de commission travaux : lecture seule pour le syndic (réglé par l'admin)
+    private final com.example.solimus.services.platform.TravauxCommissionService travauxCommissionService;
     private final FacilityTypeRepository facilityTypeRepository;
     private final CommonFacilityRepository commonFacilityRepository;
     private final SpecialtyRepository specialtyRepository;
@@ -538,9 +540,8 @@ public class SyndicSettingsServiceImpl implements SyndicSettingsService {
         if (dto.getReserveFundPercentage() != null) {
             settings.setReserveFundPercentage(dto.getReserveFundPercentage());
         }
-        if (dto.getTravauxCommissionRate() != null) {
-            settings.setTravauxCommissionRate(dto.getTravauxCommissionRate());
-        }
+        // travauxCommissionRate : réglé par l'admin Solimus (réglages du wallet prestataire), plus par
+        // le syndic — la valeur envoyée ici est ignorée, la réponse renvoie le taux en vigueur
 
         syndicFinancialSettingsRepository.save(settings);
     }
@@ -761,7 +762,7 @@ public class SyndicSettingsServiceImpl implements SyndicSettingsService {
                 .reminderDelayDays(30)
                 .penaltyGracePeriodDays(15)
                 .reserveFundPercentage(BigDecimal.valueOf(5))
-                .travauxCommissionRate(defaultTravauxCommissionRate)
+                .travauxCommissionRate(travauxCommissionService.currentRate())
                 .build();
     }
 
@@ -773,8 +774,7 @@ public class SyndicSettingsServiceImpl implements SyndicSettingsService {
                 .reminderDelayDays(settings.getReminderDelayDays())
                 .penaltyGracePeriodDays(settings.getPenaltyGracePeriodDays())
                 .reserveFundPercentage(settings.getReserveFundPercentage())
-                .travauxCommissionRate(settings.getTravauxCommissionRate() != null
-                        ? settings.getTravauxCommissionRate() : defaultTravauxCommissionRate)
+                .travauxCommissionRate(travauxCommissionService.currentRate())
                 .build();
     }
 

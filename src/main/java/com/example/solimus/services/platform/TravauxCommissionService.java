@@ -26,8 +26,9 @@ import java.time.LocalDateTime;
 /**
  * Commission Solimus sur les travaux — modèle « compte prépayé ».
  * <p>
- * Taux : celui du syndic de la résidence (paramètres financiers, {@code travauxCommissionRate}), sinon le
- * taux par défaut {@code app.travaux.commission.default-rate}. Commission = montant TTC du devis × taux / 100,
+ * Taux : celui réglé par l'admin Solimus (réglages du wallet prestataire,
+ * {@code /api/admin/wallet/provider-settings}) — le syndic ne le règle pas —, par défaut
+ * {@code app.travaux.commission.default-rate}. Commission = montant TTC du devis × taux / 100,
  * arrondie au franc (FCFA).
  * <ol>
  *   <li><b>Devis</b> : un prestataire ne peut envoyer un devis que si son wallet couvre la commission de ce
@@ -52,13 +53,16 @@ public class TravauxCommissionService {
     private final ProviderWalletTransactionRepository providerWalletTransactionRepository;
     private final BigDecimal defaultRate;
     private final boolean enabled;
+    private final com.example.solimus.services.provider.wallet.ProviderWalletSettingsService walletSettings;
 
     public TravauxCommissionService(SyndicFinancialSettingsRepository financialSettingsRepository,
                                     PlatformWalletTransactionRepository platformWalletTransactionRepository,
                                     ProviderWalletRepository providerWalletRepository,
                                     ProviderWalletTransactionRepository providerWalletTransactionRepository,
                                     @Value("${app.travaux.commission.default-rate:0}") BigDecimal defaultRate,
-                                    @Value("${app.travaux.commission.enabled:true}") boolean enabled) {
+                                    @Value("${app.travaux.commission.enabled:true}") boolean enabled,
+                                    com.example.solimus.services.provider.wallet.ProviderWalletSettingsService walletSettings) {
+        this.walletSettings = walletSettings;
         this.financialSettingsRepository = financialSettingsRepository;
         this.platformWalletTransactionRepository = platformWalletTransactionRepository;
         this.providerWalletRepository = providerWalletRepository;
@@ -74,19 +78,18 @@ public class TravauxCommissionService {
         }
     }
 
-    /** Taux applicable à cette intervention (syndic de la résidence), en %. 0 si la commission est désactivée. */
+    /** Taux applicable (réglé par l'admin), en %. 0 si la commission est désactivée. */
     public BigDecimal rateFor(InterventionRequest request) {
         if (!enabled) {
             return BigDecimal.ZERO;
         }
-        User syndic = syndicOf(request);
-        if (syndic == null) {
-            return defaultRate;
-        }
-        return financialSettingsRepository.findBySyndicId(syndic.getId())
-                .map(SyndicFinancialSettings::getTravauxCommissionRate)
-                .map(TravauxCommissionService::clampRate)
-                .orElse(defaultRate);
+        return currentRate();
+    }
+
+    /** Taux de commission en vigueur, réglé par l'admin (sinon le taux par défaut de la configuration). */
+    public BigDecimal currentRate() {
+        BigDecimal rate = walletSettings.current().travauxCommissionRate();
+        return rate != null ? clampRate(rate) : defaultRate;
     }
 
     public Split split(InterventionRequest request, BigDecimal gross) {
