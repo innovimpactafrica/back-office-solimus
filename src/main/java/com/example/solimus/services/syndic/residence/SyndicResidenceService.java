@@ -3,6 +3,7 @@ package com.example.solimus.services.syndic.residence;
 import com.example.solimus.dtos.syndic.residence.*;
 import com.example.solimus.dtos.syndic.settings.FacilityTypeDTO;
 import com.example.solimus.enums.CommonFacilityStatus;
+import com.example.solimus.enums.FacilityCategory;
 import com.example.solimus.enums.PropertyRentalStatus;
 import com.example.solimus.enums.ResidenceHealthStatus;
 import org.springframework.data.domain.Page;
@@ -77,6 +78,15 @@ public interface SyndicResidenceService {
 
     //  Étape 3 — Lister les types d'équipement avec leurs champs
     Page<FacilityTypeDTO> getFacilityTypes(int page, int size);
+
+    // Biens communs (types du catalogue) actifs pas encore affectés à la résidence
+    Page<FacilityTypeDTO> getAssignableFacilityTypes(Long residenceId, String search, FacilityCategory category, int page, int size);
+
+    // Affecter un ou plusieurs biens communs à une résidence existante (tout ou rien)
+    List<CommonFacilityListItemDTO> assignCommonFacilities(Long residenceId, AssignCommonFacilitiesDTO dto);
+
+    // Retirer un bien commun d'une résidence (le type du catalogue est conservé)
+    void removeCommonFacility(Long residenceId, Long facilityId);
 
     //  Étape 3 — Mettre à jour les options de sécurité d'une résidence
     void updateSecurityFeatures(Long residenceId, UpdateSecurityFeaturesDTO dto);

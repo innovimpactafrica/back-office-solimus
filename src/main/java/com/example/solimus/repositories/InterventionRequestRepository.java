@@ -446,4 +446,7 @@ public interface InterventionRequestRepository extends JpaRepository<Interventio
             @Param("status") InterventionStatus status,
             @Param("residenceId") Long residenceId,
             Pageable pageable);
+
+    // Bien commun référencé ? (retrait d'un bien commun d'une résidence)
+    boolean existsByCommonFacilityId(Long commonFacilityId);
 }

@@ -99,4 +99,7 @@ public interface SignalementRepository extends JpaRepository<Signalement, Long> 
            "AND s.status NOT IN (com.example.solimus.enums.SignalementStatus.RESOLVED, com.example.solimus.enums.SignalementStatus.CONVERTED_TO_WORK) " +
            "AND s.urgencyLevel = :urgency")
     long countUnresolvedByResidenceIdAndUrgencyLevel(@Param("residenceId") Long residenceId, @Param("urgency") UrgencyLevel urgency);
+
+    // Bien commun référencé ? (retrait d'un bien commun d'une résidence)
+    boolean existsByCommonFacilityId(Long commonFacilityId);
 }

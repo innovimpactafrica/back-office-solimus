@@ -27,4 +27,7 @@ public interface BudgetItemRepository extends JpaRepository<BudgetItem, Long> {
     // Utilisé pour remplir le menu "Poste budgétaire" du modal de paiement travaux
     @Query("SELECT bi FROM BudgetItem bi WHERE bi.budget.residence.id = :residenceId AND bi.budget.status = :status")
     List<BudgetItem> findByResidenceIdAndBudgetStatus(@Param("residenceId") Long residenceId, @Param("status") BudgetStatus status);
+
+    // Bien commun référencé ? (retrait d'un bien commun d'une résidence)
+    boolean existsByCommonFacilityId(Long commonFacilityId);
 }

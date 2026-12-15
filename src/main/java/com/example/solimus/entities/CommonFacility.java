@@ -21,7 +21,9 @@ import java.time.LocalDateTime;
 //
 // =============================================================================
 @Entity
-@Table(name = "common_facilities")
+@Table(name = "common_facilities",
+        uniqueConstraints = @UniqueConstraint(name = "uk_common_facility_residence_type",
+                columnNames = {"residence_id", "facility_type_id"}))
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

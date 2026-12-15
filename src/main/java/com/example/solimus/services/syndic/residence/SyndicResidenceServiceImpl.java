@@ -11,6 +11,7 @@ import com.example.solimus.entities.FacilityType;
 import com.example.solimus.entities.PropertyType;
 import com.example.solimus.enums.*;
 import com.example.solimus.exceptions.BadRequestException;
+import com.example.solimus.exceptions.ConflictException;
 import com.example.solimus.exceptions.ForbiddenException;
 import com.example.solimus.exceptions.ResourceNotFoundException;
 import com.example.solimus.repositories.*;
@@ -23,6 +24,7 @@ import com.example.solimus.services.shared.WalletTransactionPresenter;
 import com.example.solimus.utils.PasswordGeneratorUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -585,6 +587,106 @@ public class SyndicResidenceServiceImpl implements SyndicResidenceService {
                         .name(type.getName())
                         .icon(type.getIcon())
                         .build());
+    }
+
+    // =========================================================================
+    // BIENS COMMUNS — affectation après création de la résidence
+    // =========================================================================
+    @Override
+    @Transactional(readOnly = true)
+    public Page<FacilityTypeDTO> getAssignableFacilityTypes(Long residenceId, String search,
+                                                            FacilityCategory category, int page, int size) {
+        Residence residence = getResidenceOrThrow(residenceId);
+        verifyResidenceOwnership(residence);
+
+        String pattern = (search == null || search.isBlank()) ? null : "%" + search.trim().toLowerCase() + "%";
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by("name").ascending());
+
+        return facilityTypeRepository
+                .findAssignableForResidence(residence.getSyndic().getId(), residenceId, category, pattern, pageable)
+                .map(type -> FacilityTypeDTO.builder()
+                        .id(type.getId())
+                        .name(type.getName())
+                        .category(type.getCategory())
+                        .categoryLabel(type.getCategory() != null ? type.getCategory().getLabel() : null)
+                        .icon(type.getIcon())
+                        .description(type.getDescription())
+                        .isActive(type.getIsActive())
+                        .residenceCount(facilityRepository.countResidenceByFacilityTypeId(type.getId()))
+                        .build());
+    }
+
+    @Override
+    @Transactional
+    public List<CommonFacilityListItemDTO> assignCommonFacilities(Long residenceId, AssignCommonFacilitiesDTO dto) {
+        Residence residence = getResidenceOrThrow(residenceId);
+        verifyResidenceOwnership(residence);
+        Long syndicId = residence.getSyndic().getId();
+
+        // 1. Tout valider avant d'écrire quoi que ce soit (tout ou rien)
+        Map<Long, FacilityType> typesById = new LinkedHashMap<>();
+        for (AddFacilityDTO item : dto.getFacilities()) {
+            FacilityType type = facilityTypeRepository.findByIdAndSyndicId(item.getFacilityTypeId(), syndicId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Bien commun introuvable (id " + item.getFacilityTypeId() + ")"));
+            if (typesById.containsKey(type.getId())) {
+                throw new BadRequestException("Le bien commun \"" + type.getName() + "\" est sélectionné plusieurs fois");
+            }
+            if (!Boolean.TRUE.equals(type.getIsActive())) {
+                throw new BadRequestException("Le bien commun \"" + type.getName() + "\" est désactivé dans le catalogue");
+            }
+            if (facilityRepository.findByResidenceIdAndFacilityTypeId(residenceId, type.getId()).isPresent()) {
+                throw new ConflictException("Le bien commun \"" + type.getName() + "\" est déjà affecté à cette résidence");
+            }
+            typesById.put(type.getId(), type);
+        }
+
+        // 2. Création — mêmes valeurs par défaut qu'à la création de la résidence
+        List<CommonFacility> created = new ArrayList<>();
+        for (AddFacilityDTO item : dto.getFacilities()) {
+            FacilityType type = typesById.get(item.getFacilityTypeId());
+            String description = (item.getDescription() == null || item.getDescription().isBlank())
+                    ? type.getDescription() : item.getDescription().trim();
+            created.add(newFacility(residence, type, description));
+        }
+        try {
+            created = facilityRepository.saveAllAndFlush(created);
+        } catch (DataIntegrityViolationException e) {
+            // Deux affectations simultanées du même bien : la contrainte UNIQUE a tranché
+            throw new ConflictException("Un des biens communs sélectionnés vient d'être affecté à cette résidence. Rechargez la liste.");
+        }
+        log.info("{} bien(s) commun(s) affecté(s) à la résidence '{}'", created.size(), residence.getName());
+
+        // Une commodité nouvellement affectée n'a aucune intervention : statut initial, pas de maintenance
+        return created.stream()
+                .map(facility -> CommonFacilityListItemDTO.builder()
+                        .id(facility.getId())
+                        .name(facility.getFacilityType().getName())
+                        .icon(facility.getFacilityType().getIcon())
+                        .status(calculateFacilityStatus(List.of()))
+                        .lastMaintenanceDate(null)
+                        .build())
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void removeCommonFacility(Long residenceId, Long facilityId) {
+        Residence residence = getResidenceOrThrow(residenceId);
+        verifyResidenceOwnership(residence);
+
+        CommonFacility facility = facilityRepository.findById(facilityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bien commun introuvable"));
+        if (!facility.getResidence().getId().equals(residenceId)) {
+            throw new ForbiddenException("Ce bien commun n'appartient pas à cette résidence");
+        }
+        if (interventionRequestRepository.existsByCommonFacilityId(facilityId)
+                || budgetItemRepository.existsByCommonFacilityId(facilityId)
+                || signalementRepository.existsByCommonFacilityId(facilityId)) {
+            throw new ConflictException("Ce bien commun est utilisé (budget / interventions / signalements) et ne peut pas être retiré");
+        }
+        facilityRepository.delete(facility);
+        log.info("Bien commun '{}' retiré de la résidence '{}'", facility.getFacilityType().getName(), residence.getName());
     }
 
     // =========================================================================
@@ -1704,12 +1806,11 @@ public class SyndicResidenceServiceImpl implements SyndicResidenceService {
         // Vérifie si un équipement de ce type existe déjà pour cette résidence
         CommonFacility facility = facilityRepository
                 .findByResidenceIdAndFacilityTypeId(residence.getId(), dto.getFacilityTypeId())
-                .orElse(new CommonFacility());
-
-        // Crée ou met à jour l'équipement
-        facility.setFacilityType(facilityType);
-        facility.setResidence(residence);
-        facility.setDescription(dto.getDescription());
+                .map(existing -> {
+                    existing.setDescription(dto.getDescription());
+                    return existing;
+                })
+                .orElseGet(() -> newFacility(residence, facilityType, dto.getDescription()));
 
         facilityRepository.save(facility);
         log.info("Équipement '{}' sauvegardé pour la résidence '{}'",
@@ -1906,6 +2007,15 @@ public class SyndicResidenceServiceImpl implements SyndicResidenceService {
         String[] mois = {"Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc"};
         int index = chargeCall.getPeriodNumber() - 1;
         return (index >= 0 && index < mois.length) ? mois[index] : "P" + chargeCall.getPeriodNumber();
+    }
+
+    // Construit un nouvel équipement commun (création de résidence et affectation après coup)
+    private CommonFacility newFacility(Residence residence, FacilityType facilityType, String description) {
+        CommonFacility facility = new CommonFacility();
+        facility.setFacilityType(facilityType);
+        facility.setResidence(residence);
+        facility.setDescription(description);
+        return facility;
     }
 
     // Récupère une résidence ou lève une exception si introuvable

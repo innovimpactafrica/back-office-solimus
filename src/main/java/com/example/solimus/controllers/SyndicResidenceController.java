@@ -6,6 +6,7 @@ import com.example.solimus.dtos.syndic.charge.ChargeCallReceiptDTO;
 import com.example.solimus.dtos.syndic.residence.*;
 import com.example.solimus.dtos.syndic.settings.FacilityTypeDTO;
 import com.example.solimus.enums.CommonFacilityStatus;
+import com.example.solimus.enums.FacilityCategory;
 import com.example.solimus.enums.PropertyRentalStatus;
 import com.example.solimus.enums.ResidenceHealthStatus;
 import com.example.solimus.services.syndic.charge.ChargeService;
@@ -566,6 +567,61 @@ public class SyndicResidenceController {
             @RequestParam(required = false) CommonFacilityStatus status) {
         return ResponseEntity.ok(residenceService.getCommonFacilitiesWithFilters(
                 residenceId, search, status));
+    }
+
+    @Operation(summary = "Biens communs affectables à la résidence (types actifs non encore associés)", tags = {"Syndic - Résidences"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page des types de biens communs affectables"),
+            @ApiResponse(responseCode = "403", description = "Résidence d'un autre syndic",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Résidence introuvable",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @GetMapping("/residences/{residenceId}/common-facilities/available")
+    public ResponseEntity<Page<FacilityTypeDTO>> getAssignableFacilityTypes(
+            @PathVariable Long residenceId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) FacilityCategory category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(residenceService.getAssignableFacilityTypes(residenceId, search, category, page, size));
+    }
+
+    @Operation(summary = "Affecter un ou plusieurs biens communs à une résidence existante (tout ou rien)", tags = {"Syndic - Résidences"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Commodités créées",
+                    content = @Content(schema = @Schema(implementation = CommonFacilityListItemDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Liste vide, bien sélectionné plusieurs fois ou bien désactivé",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Résidence d'un autre syndic",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Résidence ou bien commun introuvable",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Bien commun déjà affecté à cette résidence",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping("/residences/{residenceId}/common-facilities")
+    public ResponseEntity<List<CommonFacilityListItemDTO>> assignCommonFacilities(
+            @PathVariable Long residenceId,
+            @Valid @RequestBody AssignCommonFacilitiesDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(residenceService.assignCommonFacilities(residenceId, dto));
+    }
+
+    @Operation(summary = "Retirer un bien commun d'une résidence (le type du catalogue est conservé)", tags = {"Syndic - Résidences"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Bien commun retiré"),
+            @ApiResponse(responseCode = "403", description = "Résidence d'un autre syndic ou bien d'une autre résidence",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Résidence ou bien commun introuvable",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Bien commun utilisé (budget / interventions / signalements)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @DeleteMapping("/residences/{residenceId}/common-facilities/{facilityId}")
+    public ResponseEntity<Void> removeCommonFacility(@PathVariable Long residenceId, @PathVariable Long facilityId) {
+        residenceService.removeCommonFacility(residenceId, facilityId);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Détail d'un équipement commun (onglet Biens communs)", tags = {"Syndic - Résidences"})
