@@ -132,8 +132,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponseDTO> handleAccessDenied(AccessDeniedException ex) {
+        // Le message « formule d'abonnement » ne concerne que les syndics (fonctionnalités selon la formule).
+        // Pour les autres profils, un refus vient du rôle (ex : l'app prestataire appelle un endpoint copropriétaire).
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean syndic = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SYNDIC".equals(a.getAuthority()));
         ErrorResponseDTO error = new ErrorResponseDTO(
-                "Cette fonctionnalité n'est pas incluse dans votre formule d'abonnement actuelle. Passez à une formule supérieure pour y accéder.",
+                syndic
+                        ? "Cette fonctionnalité n'est pas incluse dans votre formule d'abonnement actuelle. Passez à une formule supérieure pour y accéder."
+                        : "Accès refusé : cette fonctionnalité n'est pas disponible pour votre profil.",
                 null,
                 LocalDateTime.now(),
                 HttpStatus.FORBIDDEN.value()

@@ -42,8 +42,7 @@ class InterventionBroadcastServiceTest {
     void setUp() {
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        service = new InterventionBroadcastService(interventionRepository, profileRepository, subscriptionRepository,
-                new com.example.solimus.services.shared.SubscriptionPolicy(true, true),
+        service = new InterventionBroadcastService(interventionRepository, profileRepository,
                 quoteRepository, eligibility, new GeolocationService(), mock(NotificationService.class),
                 mock(EmailService.class), tm, "10, 5, 20", 10, 3, 72, 60, true);
 
@@ -64,7 +63,7 @@ class InterventionBroadcastServiceTest {
         ProviderProfile near = provider(101L, 2, true, true);       // 2 km, éligible
         ProviderProfile mid = provider(102L, 8, true, true);        // 8 km, éligible
         ProviderProfile poor = provider(103L, 1, true, false);      // 1 km, wallet insuffisant
-        ProviderProfile noSub = provider(104L, 1, false, true);     // 1 km, sans abonnement
+        ProviderProfile noSub = provider(104L, 1, false, true);     // 1 km, sans abonnement : notifié quand même
         ProviderProfile far = provider(105L, 25, true, true);       // 25 km, hors rayon max
         when(profileRepository.findActiveProvidersBySpecialty(3L)).thenReturn(List.of(near, mid, poor, noSub, far));
         when(interventionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(request));
@@ -82,8 +81,9 @@ class InterventionBroadcastServiceTest {
     void firstWaveOnlyReachesEligibleProvidersWithinFiveKm() {
         int notified = service.startBroadcast(request);
 
-        assertThat(notified).isEqualTo(1);
-        assertThat(ids(request)).containsExactly(101L);
+        // Plus d'abonnement prestataire : 104 (sans abonnement) est notifié comme 101 ; 103 (wallet insuffisant) non
+        assertThat(notified).isEqualTo(2);
+        assertThat(ids(request)).containsExactly(101L, 104L);
         assertThat(request.getBroadcastRadiusKm()).isEqualTo(5.0);
         assertThat(request.getBroadcastStartedAt()).isNotNull();
         assertThat(service.startBroadcast(request)).isZero(); // déjà diffusée : sans effet
@@ -97,12 +97,12 @@ class InterventionBroadcastServiceTest {
         request.setLastBroadcastAt(LocalDateTime.now().minusMinutes(11));
         service.expandDueBroadcasts();
         assertThat(request.getBroadcastRadiusKm()).isEqualTo(10.0);
-        assertThat(ids(request)).containsExactly(101L, 102L);
+        assertThat(ids(request)).containsExactly(101L, 104L, 102L);
 
         request.setLastBroadcastAt(LocalDateTime.now().minusMinutes(11));
         service.expandDueBroadcasts();
         assertThat(request.getBroadcastRadiusKm()).isEqualTo(20.0);
-        assertThat(ids(request)).containsExactly(101L, 102L); // 25 km : jamais atteint
+        assertThat(ids(request)).containsExactly(101L, 104L, 102L); // 25 km : jamais atteint
     }
 
     @Test

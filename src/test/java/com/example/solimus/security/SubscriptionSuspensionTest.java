@@ -45,7 +45,7 @@ class SubscriptionSuspensionTest {
     @Test
     void suspended_everyFeatureIsOpen_evenWithoutActiveSubscription() {
         loginAsSyndicWithExpiredSubscription();
-        PlanFeatureGuard guard = new PlanFeatureGuard(subscriptions, users, new SubscriptionPolicy(false, false));
+        PlanFeatureGuard guard = new PlanFeatureGuard(subscriptions, users, new SubscriptionPolicy(false));
 
         assertThat(guard.hasFeature("CHARGE_MANAGEMENT")).isTrue();
         assertThat(guard.hasFeature("WALLET_MANAGEMENT")).isTrue();
@@ -54,7 +54,7 @@ class SubscriptionSuspensionTest {
     @Test
     void enabled_expiredSubscriptionStillBlocks() {
         loginAsSyndicWithExpiredSubscription();
-        PlanFeatureGuard guard = new PlanFeatureGuard(subscriptions, users, new SubscriptionPolicy(true, false));
+        PlanFeatureGuard guard = new PlanFeatureGuard(subscriptions, users, new SubscriptionPolicy(true));
 
         assertThat(guard.hasFeature("CHARGE_MANAGEMENT")).isFalse();
     }
@@ -64,7 +64,7 @@ class SubscriptionSuspensionTest {
         User syndic = new User();
         syndic.setId(65L);
         PlanLimitGuard guard = new PlanLimitGuard(subscriptions, mock(ResidenceRepository.class),
-                mock(PropertyRepository.class), new SubscriptionPolicy(false, false));
+                mock(PropertyRepository.class), new SubscriptionPolicy(false));
 
         assertThatCode(() -> guard.assertCanAddResidence(syndic)).doesNotThrowAnyException();
         assertThatCode(() -> guard.assertCanAddApartments(syndic, 500)).doesNotThrowAnyException();
@@ -72,7 +72,7 @@ class SubscriptionSuspensionTest {
 
     @Test
     void syndicSubscriptionsActive_providerSubscriptionsSuspended_byDefault() {
-        SubscriptionPolicy defaults = new SubscriptionPolicy(true, false);
+        SubscriptionPolicy defaults = new SubscriptionPolicy(true);
         assertThat(defaults.isSyndicEnabled()).isTrue();
         assertThat(defaults.isProviderEnabled()).isFalse();
         assertThatCode(defaults::assertSyndicEnabled).doesNotThrowAnyException();
@@ -81,7 +81,7 @@ class SubscriptionSuspensionTest {
 
     @Test
     void suspended_paidSubscriptionEndpointsAreRefused() {
-        assertThatThrownBy(() -> new SubscriptionPolicy(false, false).assertSyndicEnabled()).isInstanceOf(BadRequestException.class);
-        assertThatCode(() -> new SubscriptionPolicy(true, false).assertSyndicEnabled()).doesNotThrowAnyException();
+        assertThatThrownBy(() -> new SubscriptionPolicy(false).assertSyndicEnabled()).isInstanceOf(BadRequestException.class);
+        assertThatCode(() -> new SubscriptionPolicy(true).assertSyndicEnabled()).doesNotThrowAnyException();
     }
 }

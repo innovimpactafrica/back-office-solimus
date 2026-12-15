@@ -2,14 +2,12 @@ package com.example.solimus.services.travaux;
 
 import com.example.solimus.entities.InterventionRequest;
 import com.example.solimus.entities.ProviderProfile;
-import com.example.solimus.entities.ProviderSubscription;
 import com.example.solimus.entities.Residence;
 import com.example.solimus.entities.User;
 import com.example.solimus.enums.InterventionStatus;
 import com.example.solimus.exceptions.BadRequestException;
 import com.example.solimus.repositories.InterventionRequestRepository;
 import com.example.solimus.repositories.ProviderProfileRepository;
-import com.example.solimus.repositories.ProviderSubscriptionRepository;
 import com.example.solimus.repositories.QuoteRepository;
 import com.example.solimus.services.auth.EmailService;
 import com.example.solimus.services.geolocation.GeolocationService;
@@ -67,8 +65,6 @@ public class InterventionBroadcastService {
 
     private final InterventionRequestRepository interventionRepository;
     private final ProviderProfileRepository providerProfileRepository;
-    private final ProviderSubscriptionRepository providerSubscriptionRepository;
-    private final com.example.solimus.services.shared.SubscriptionPolicy subscriptionPolicy;
     private final QuoteRepository quoteRepository;
     private final ProviderEligibilityService eligibilityService;
     private final GeolocationService geolocationService;
@@ -85,8 +81,6 @@ public class InterventionBroadcastService {
 
     public InterventionBroadcastService(InterventionRequestRepository interventionRepository,
                                         ProviderProfileRepository providerProfileRepository,
-                                        ProviderSubscriptionRepository providerSubscriptionRepository,
-                                        com.example.solimus.services.shared.SubscriptionPolicy subscriptionPolicy,
                                         QuoteRepository quoteRepository,
                                         ProviderEligibilityService eligibilityService,
                                         GeolocationService geolocationService,
@@ -101,8 +95,6 @@ public class InterventionBroadcastService {
                                         @Value("${app.travaux.broadcast.job-enabled:true}") boolean jobEnabled) {
         this.interventionRepository = interventionRepository;
         this.providerProfileRepository = providerProfileRepository;
-        this.providerSubscriptionRepository = providerSubscriptionRepository;
-        this.subscriptionPolicy = subscriptionPolicy;
         this.quoteRepository = quoteRepository;
         this.eligibilityService = eligibilityService;
         this.geolocationService = geolocationService;
@@ -264,7 +256,6 @@ public class InterventionBroadcastService {
 
             Double distance = distanceKm(profile, residence);
             if (distance == null || distance > radiusKm) continue;
-            if (!hasActiveSubscription(provider)) continue;
             if (!eligibilityService.isEligible(provider.getId())) continue;
 
             request.getNotifiedProviders().add(provider);
@@ -275,13 +266,6 @@ public class InterventionBroadcastService {
         return added;
     }
 
-    private boolean hasActiveSubscription(User provider) {
-        // Abonnements suspendus : tout prestataire de la bonne spécialité peut être notifié
-        if (!subscriptionPolicy.isProviderEnabled()) return true;
-        return providerSubscriptionRepository.findFirstByProviderIdOrderByEndDateDesc(provider.getId())
-                .map(ProviderSubscription::isCurrentlyActive)
-                .orElse(false);
-    }
 
     private void notifyProvider(User provider, InterventionRequest request, Residence residence, double distanceKm) {
         if (!provider.isNotificationsEnabled()) return;
