@@ -453,11 +453,19 @@ public class ProviderRequestServiceImpl implements  ProviderRequestService{
         double lat = position.get()[0];
         double lon = position.get()[1];
         double cosLat = Math.cos(Math.toRadians(lat));
-        String dLat = String.format(Locale.ROOT, "(i.residence.latitude - (%.7f))", lat);
-        String dLon = String.format(Locale.ROOT, "((i.residence.longitude - (%.7f)) * %.7f)", lon, cosLat);
+        String dLat = "(" + minus("i.residence.latitude", lat) + ")";
+        String dLon = String.format(Locale.ROOT, "((%s) * %.7f)", minus("i.residence.longitude", lon), cosLat);
         return JpaSort.unsafe(Sort.Direction.ASC, "(CASE WHEN i.residence.latitude IS NULL THEN 1 ELSE 0 END)")
                 .and(JpaSort.unsafe(Sort.Direction.ASC, "(" + dLat + " * " + dLat + " + " + dLon + " * " + dLon + ")"))
                 .and(recent);
+    }
+
+    // "colonne - valeur" sans jamais produire "--" : Hibernate retire les parenthèses autour d'un littéral
+    // négatif, et "longitude--17.44" ouvrirait un commentaire SQL (tout le Sénégal a une longitude négative).
+    private static String minus(String column, double value) {
+        return value < 0
+                ? String.format(Locale.ROOT, "%s + %.7f", column, -value)
+                : String.format(Locale.ROOT, "%s - %.7f", column, value);
     }
 
     private User getCurrentUser() {
