@@ -1,5 +1,6 @@
 package com.example.solimus.services.minio;
 
+import com.example.solimus.exceptions.FileStorageException;
 import io.minio.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,8 +34,8 @@ public class MinioServiceImpl implements MinioService {
     /** Vérifie que MinIO est disponible, lève une exception explicite sinon. */
     private void requireMinio(String operation) {
         if (minioClient == null) {
-            throw new RuntimeException("MinIO n'est pas configuré (MINIO_ACCESS_KEY / MINIO_SECRET_KEY vides). "
-                    + "Opération '" + operation + "' impossible.");
+            throw new FileStorageException("MinIO n'est pas configuré (MINIO_ACCESS_KEY / MINIO_SECRET_KEY vides). "
+                    + "Opération '" + operation + "' impossible.", null);
         }
     }
 
@@ -72,7 +73,7 @@ public class MinioServiceImpl implements MinioService {
             throw e;
         } catch (Exception e) {
             log.error("Error uploading file to Minio", e);
-            throw new RuntimeException("Erreur lors de l'upload du fichier : " + e.getMessage());
+            throw new FileStorageException("Erreur lors de l'upload du fichier vers " + minioUrl + " : " + e.getMessage(), e);
         }
     }
 
@@ -123,7 +124,7 @@ public class MinioServiceImpl implements MinioService {
                             .build());
         } catch (Exception e) {
             log.error("Error getting file from Minio (objectKey={})", objectKey, e);
-            throw new RuntimeException("Erreur lors de la récupération du fichier : " + e.getMessage());
+            throw new FileStorageException("Erreur lors de la récupération du fichier : " + e.getMessage(), e);
         }
     }
 
@@ -141,7 +142,7 @@ public class MinioServiceImpl implements MinioService {
                             .build());
         } catch (Exception e) {
             log.error("Error deleting file from Minio", e);
-            throw new RuntimeException("Erreur lors de la suppression du fichier : " + e.getMessage());
+            throw new FileStorageException("Erreur lors de la suppression du fichier : " + e.getMessage(), e);
         }
     }
 }

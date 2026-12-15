@@ -74,6 +74,18 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ErrorResponseDTO> handleFileStorage(FileStorageException ex) {
+        log.error("Stockage de fichiers indisponible : {}", ex.getMessage(), ex.getCause());
+        ErrorResponseDTO error = new ErrorResponseDTO(
+                "Le fichier n'a pas pu être enregistré : le service de stockage est indisponible pour le moment",
+                List.of("Réessayez dans quelques instants. Si le problème persiste, contactez le support."),
+                LocalDateTime.now(),
+                HttpStatus.SERVICE_UNAVAILABLE.value()
+        );
+        return new ResponseEntity<>(error, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ErrorResponseDTO> handleConflict(ConflictException ex) {
         ErrorResponseDTO error = new ErrorResponseDTO(
